@@ -34,6 +34,8 @@ let dragging = null;
 let selectedAnnotation = null;
 let selectionStep = 0;
 let selectionPlay = play;
+let selectedPlayerId = play.players[0].id;
+let photoRequest = 0;
 let playing = false;
 let animationFrame = null;
 let transitionStart = null;
@@ -65,9 +67,14 @@ function validatePlay(input) {
   if (!Array.isArray(input.players) || !input.players.length || input.players.length > 30) throw new Error("The play must have between 1 and 30 players.");
   const ids = new Set();
   const cleanPlayers = input.players.map((player) => {
-    if (!player || typeof player.id !== "string" || !/^[a-zA-Z0-9_-]{1,40}$/.test(player.id) || ids.has(player.id) || typeof player.label !== "string" || !player.label.trim() || player.label.length > 4 || !["offense", "defense"].includes(player.team)) throw new Error("Each player needs a unique ID, a short label, and an offense or defense team.");
+    if (!player || typeof player.id !== "string" || !/^[a-zA-Z0-9_-]{1,40}$/.test(player.id) || ids.has(player.id) || typeof player.label !== "string" || !player.label.trim() || player.label.length > 100 || !["offense", "defense"].includes(player.team)) throw new Error("Each player needs a unique ID, a label of up to 100 characters, and an offense or defense team.");
     ids.add(player.id);
-    return { id: player.id, label: player.label, team: player.team };
+    const clean = { id: player.id, label: player.label, team: player.team };
+    if (player.photo !== undefined) {
+      if (typeof player.photo !== "string" || player.photo.length > 120000 || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(player.photo)) throw new Error("A player photo must be a small embedded JPEG, PNG, or WebP image.");
+      clean.photo = player.photo;
+    }
+    return clean;
   });
   function point(value) {
     if (!value || !Number.isFinite(value.x) || !Number.isFinite(value.y) || value.x < 0 || value.x > 1 || value.y < 0 || value.y > 1) throw new Error("Positions must have x and y coordinates between 0 and 1.");
@@ -130,10 +137,12 @@ function updateLibraryCount() {
 }
 function updatePlay(next, saved = false) {
   pause();
+  photoRequest++;
   play = validatePlay(next);
   currentStep = 0;
   pendingPoint = null;
   tool = "select";
+  selectedPlayerId = play.players[0].id;
   setDirty(!saved);
   render();
 }
@@ -154,6 +163,7 @@ function courtMarkup(height) {
   return `<defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#fffdf3"/></marker>
     <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="#fffdf3" stroke-width="1.3"/></marker>
+    <clipPath id="player-photo-clip"><circle r="15"/></clipPath>
   </defs><rect width="500" height="${height}" fill="#d7a672"/>${planks}
   <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="#fff9e8" stroke-width="3"/>
   ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="#fff9e8" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="#fff9e8" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2"/>`}`;
@@ -190,9 +200,12 @@ function renderCourt(frame = play.steps[currentStep]) {
     if (player.team === "defense" && !play.showDefense) continue;
     const p = frame.positions[player.id];
     const defense = player.team === "defense";
+    const below = Boolean(player.photo) || player.label.length > 4;
+    const photo = player.photo ? `<image href="${escapeText(player.photo)}" x="-15" y="-15" width="30" height="30" preserveAspectRatio="xMidYMid slice" clip-path="url(#player-photo-clip)" pointer-events="none"/>` : "";
+    const labelFit = player.label.length > 24 ? 'textLength="140" lengthAdjust="spacingAndGlyphs"' : "";
     markup += `<g data-player="${escapeText(player.id)}" transform="translate(${p.x*500} ${p.y*height})" style="cursor:${teamView ? "default" : tool === "select" ? "grab" : "crosshair"}">
       <circle r="17" fill="#000" opacity=".12" transform="translate(0 2)"/><circle r="16" fill="${defense ? "#f8f6e8" : "#294a38"}" stroke="${defense ? "#405d4b" : "#e4edda"}" stroke-width="2"/>
-      <text text-anchor="middle" dominant-baseline="central" fill="${defense ? "#36513e" : "#fff"}" font-size="13" font-weight="700" font-family="Arial,sans-serif" pointer-events="none">${escapeText(player.label)}</text></g>`;
+      ${photo}<text text-anchor="middle" dominant-baseline="central" y="${below ? 25 : 0}" fill="${below ? "#202720" : defense ? "#36513e" : "#fff"}" ${below ? 'stroke="#fff" stroke-width="3" paint-order="stroke"' : ""} font-size="${below ? 10 : 13}" font-weight="700" font-family="Arial,sans-serif" ${labelFit} pointer-events="none">${escapeText(player.label)}</text></g>`;
   }
   markup += `<g data-ball="true" transform="translate(${frame.ball.x*500} ${frame.ball.y*height})" style="cursor:${teamView ? "default" : tool === "select" ? "grab" : "crosshair"}"><circle r="9" fill="#d97d43" stroke="#f9e3bf" stroke-width="1.5"/><path d="M-8 0H8 M0 -8V8 M-6 -5Q0 0 -6 5 M6 -5Q0 0 6 5" fill="none" stroke="#70452e" stroke-width=".8" pointer-events="none"/></g>`;
   const selected = play.steps[currentStep].annotations[selectedAnnotation];
@@ -227,6 +240,21 @@ function renderSteps() {
   $("#duration").disabled = currentStep === play.steps.length-1;
   $("#delete-step").disabled = play.steps.length === 1;
 }
+function renderPlayerEditor() {
+  const select = $("#player-select");
+  select.replaceChildren();
+  for (const player of play.players) {
+    const option = document.createElement("option");
+    option.value = player.id;
+    option.textContent = `${player.team === "offense" ? "Offense" : "Defense"}: ${player.label}`;
+    select.append(option);
+  }
+  const player = play.players.find((item) => item.id === selectedPlayerId) || play.players[0];
+  selectedPlayerId = player.id;
+  select.value = player.id;
+  $("#player-label").value = player.label;
+  $("#remove-player-photo").disabled = !player.photo;
+}
 function render() {
   if (selectionStep !== currentStep || selectionPlay !== play) selectedAnnotation = null;
   selectionStep = currentStep;
@@ -239,6 +267,7 @@ function render() {
   document.querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("selected", button.dataset.tool === tool));
   $("#delete-annotation").disabled = selectedAnnotation === null || tool !== "select";
   $("#court-hint").textContent = teamView ? "WATCH THE PLAY COME TO LIFE" : tool === "select" ? "DRAG PLAYERS OR SELECT A MARKING TO EDIT" : pendingPoint ? "CLICK THE END POINT" : `CLICK A PLAYER OR COURT TO START A ${tool.toUpperCase()}`;
+  renderPlayerEditor();
   renderSteps();
   renderCourt();
 }
@@ -353,6 +382,71 @@ svg.addEventListener("pointerup", () => {
   render();
 });
 svg.addEventListener("pointercancel", () => { dragging = null; render(); });
+
+$("#toggle-sidebar").addEventListener("click", () => {
+  const collapsed = document.querySelector(".app").classList.toggle("sidebar-collapsed");
+  $("#toggle-sidebar").setAttribute("aria-expanded", String(!collapsed));
+  $("#toggle-sidebar").textContent = collapsed ? "☰ Show sidebar" : "☰ Hide sidebar";
+});
+$("#player-select").addEventListener("change", (event) => {
+  selectedPlayerId = event.target.value;
+  renderPlayerEditor();
+});
+$("#player-label").addEventListener("change", (event) => {
+  const player = play.players.find((item) => item.id === selectedPlayerId);
+  const label = event.target.value.trim();
+  if (!label || label.length > 100) {
+    event.target.value = player.label;
+    toast("Enter a player marking of 1 to 100 characters.");
+    return;
+  }
+  if (label === player.label) return;
+  pause(); player.label = label; setDirty(); render();
+});
+$("#player-photo").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  const request = ++photoRequest;
+  const targetPlay = play;
+  const player = play.players.find((item) => item.id === selectedPlayerId);
+  let url;
+  try {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Choose a JPEG, PNG, or WebP image.");
+    if (file.size > 10 * 1024 * 1024) throw new Error("Choose an image smaller than 10 MB.");
+    url = URL.createObjectURL(file);
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("The selected image could not be decoded."));
+      image.src = url;
+    });
+    if (request !== photoRequest) return;
+    if (play !== targetPlay) throw new Error("The play changed before the photo was ready. Select it again.");
+    if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 32000000) throw new Error("The image must be no larger than 32 megapixels.");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser could not process the photo.");
+    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, 128, 128);
+    context.drawImage(image, (image.naturalWidth-side)/2, (image.naturalHeight-side)/2, side, side, 0, 0, 128, 128);
+    const photo = canvas.toDataURL("image/jpeg", .85);
+    if (photo.length > 120000 || !photo.startsWith("data:image/jpeg;base64,")) throw new Error("This browser could not encode the photo.");
+    pause(); player.photo = photo; setDirty(); render(); toast(`Photo added for ${player.label}.`);
+  } catch (error) {
+    toast(`Could not add photo: ${error.message}`);
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+});
+$("#remove-player-photo").addEventListener("click", () => {
+  photoRequest++;
+  const player = play.players.find((item) => item.id === selectedPlayerId);
+  if (!player.photo) return;
+  pause(); delete player.photo; setDirty(); render();
+});
 
 function pause(preserveProgress = false) {
   playing = false;

@@ -10,15 +10,15 @@
 </head>
 <body>
   <div class="app">
-    <aside class="sidebar">
+    <aside class="sidebar" id="workspace-sidebar">
       <a class="brand" href="./" aria-label="Playbook home">
         <span class="brand-mark">P<span>.</span></span>
         <span><strong>PLAYBOOK</strong><small>THE COACH'S CLIPBOARD</small></span>
       </a>
       <div class="side-label">WORKSPACE</div>
-      <button class="nav-item active" type="button"><span class="nav-icon">▦</span> Play designer <span class="nav-arrow">↗</span></button>
-      <button class="nav-item" id="open-library" type="button"><span class="nav-icon">▤</span> My play library <span id="library-count" class="nav-count">0</span></button>
-      <button class="nav-item" id="open-repo" type="button"><span class="nav-icon">◇</span> Team playbook</button>
+      <button class="nav-item active" type="button" aria-label="Play designer"><span class="nav-icon">▦</span> Play designer <span class="nav-arrow">↗</span></button>
+      <button class="nav-item" id="open-library" type="button" aria-label="My play library"><span class="nav-icon">▤</span> My play library <span id="library-count" class="nav-count">0</span></button>
+      <button class="nav-item" id="open-repo" type="button" aria-label="Team playbook"><span class="nav-icon">◇</span> Team playbook</button>
       <div class="sidebar-bottom">
         <div class="sidebar-card">
           <span class="sidebar-card-icon">✳</span>
@@ -31,7 +31,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div class="breadcrumbs">WORKSPACE <span>/</span> <b>PLAY DESIGNER</b></div>
+        <div class="topbar-start"><button class="button button-quiet" id="toggle-sidebar" type="button" aria-controls="workspace-sidebar" aria-expanded="true">☰ Hide sidebar</button><div class="breadcrumbs">WORKSPACE <span>/</span> <b>PLAY DESIGNER</b></div></div>
         <div class="top-actions">
           <span class="autosave-note"><span class="status-dot"></span> YOUR CREATIVE SPACE</span>
           <button class="button button-quiet mobile-nav" id="open-library-mobile" type="button">Library</button>
@@ -43,15 +43,6 @@
       </header>
 
       <section class="page">
-        <div class="page-heading">
-          <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> THE PLAY DESIGNER <span class="eyebrow-number"> / 01</span></div>
-            <h1>Make your next <em>move.</em></h1>
-            <p>From the clipboard to the court. Bring your plays to life.</p>
-          </div>
-          <div class="heading-badge"><span>✳</span> BUILT FOR THE GAME</div>
-        </div>
-
         <section class="team-viewer-header" aria-labelledby="team-view-title">
           <div class="eyebrow"><span class="eyebrow-line"></span> YOUR TEAM PLAYBOOK</div>
           <h1 id="team-view-title">Team playbook<span>.</span></h1>
@@ -129,6 +120,16 @@
               <div class="group-heading"><span>02</span><h3>ON THE COURT</h3></div>
               <div class="player-row"><div class="player-row-copy"><strong>Offense</strong><small>Starting five</small></div><div class="avatar-stack"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
               <div class="player-row"><div class="player-row-copy"><strong>Defense</strong><small>Show defenders</small></div><label class="switch"><input id="defense-toggle" type="checkbox" aria-label="Show defenders"><span></span></label></div>
+              <div class="player-editor">
+                <label for="player-select">EDIT PLAYER</label>
+                <select id="player-select"></select>
+                <label for="player-label">MARKING TEXT</label>
+                <input id="player-label" type="text" maxlength="100">
+                <label for="player-photo">PLAYER PHOTO</label>
+                <input id="player-photo" type="file" accept="image/jpeg,image/png,image/webp">
+                <button class="text-button" id="remove-player-photo" type="button">Remove photo</button>
+                <p>Labels and photos apply to all steps. Published plays make photos public.</p>
+              </div>
             </div>
             <div class="coach-tip"><div class="tip-icon">✳</div><div><strong>COACH'S TIP</strong><p>Start a marking on a player to attach it. With Select, click a marking to edit its endpoints, or drag the ball onto a player.</p></div></div>
             <div class="editor-bottom"><span>DESIGNED FOR THE DETAILS</span><span>✳</span></div>
