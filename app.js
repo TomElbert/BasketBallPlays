@@ -31,6 +31,9 @@ let currentStep = 0;
 let tool = "select";
 let pendingPoint = null;
 let dragging = null;
+let selectedAnnotation = null;
+let selectionStep = 0;
+let selectionPlay = play;
 let playing = false;
 let animationFrame = null;
 let transitionStart = null;
@@ -78,9 +81,20 @@ function validatePlay(input) {
     if (!Array.isArray(step.annotations) || step.annotations.length > 200) throw new Error("Each step needs an annotations array (maximum 200).");
     const annotations = step.annotations.map((annotation) => {
       if (!annotation || !types.includes(annotation.type)) throw new Error("An annotation has an unknown action type.");
-      return {type:annotation.type, from:point(annotation.from), to:point(annotation.to)};
+      const clean = {type:annotation.type, from:point(annotation.from), to:point(annotation.to)};
+      if (annotation.fromPlayerId !== undefined) {
+        if (!ids.has(annotation.fromPlayerId)) throw new Error("A marking refers to an unknown player.");
+        clean.fromPlayerId = annotation.fromPlayerId;
+        clean.from = copy(cleanPositions[clean.fromPlayerId]);
+      }
+      return clean;
     });
-    return {duration:step.duration, positions:cleanPositions, ball:point(step.ball), annotations};
+    const clean = {duration:step.duration, positions:cleanPositions, ball:point(step.ball), annotations};
+    if (step.ballPlayerId !== undefined) {
+      if (!ids.has(step.ballPlayerId)) throw new Error("The ball refers to an unknown player.");
+      clean.ballPlayerId = step.ballPlayerId;
+    }
+    return clean;
   });
   return {
     version: 1,
@@ -144,7 +158,7 @@ function courtMarkup(height) {
   <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="#fff9e8" stroke-width="3"/>
   ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="#fff9e8" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="#fff9e8" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2"/>`}`;
 }
-function annotationMarkup(annotation, height) {
+function annotationMarkup(annotation, height, index) {
   const x1 = annotation.from.x * 500, y1 = annotation.from.y * height;
   const x2 = annotation.to.x * 500, y2 = annotation.to.y * height;
   let path = `M${x1} ${y1}L${x2} ${y2}`;
@@ -161,13 +175,16 @@ function annotationMarkup(annotation, height) {
   }
   const dash = annotation.type === "pass" ? 'stroke-dasharray="6 5"' : annotation.type === "shot" ? 'stroke-dasharray="2 5"' : "";
   const marker = annotation.type === "screen" ? "screen-end" : "arrow";
-  return `<path d="${path}" fill="none" stroke="#fffdf3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ${dash} marker-end="url(#${marker})" opacity=".95"/>`;
+  const hit = !teamView && tool === "select" && !playing
+    ? `<path d="${path}" fill="none" stroke="transparent" stroke-width="18" pointer-events="stroke" data-annotation="${index}" style="cursor:pointer"/>` : "";
+  const color = selectedAnnotation === index && !playing && !teamView ? "#294a38" : "#fffdf3";
+  return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ${dash} marker-end="url(#${marker})" opacity=".95" pointer-events="none"/>${hit}`;
 }
 function renderCourt(frame = play.steps[currentStep]) {
   const height = play.courtType === "full" ? 940 : 470;
   svg.setAttribute("viewBox", `0 0 500 ${height}`);
   let markup = courtMarkup(height);
-  markup += `<g pointer-events="none">${play.steps[currentStep].annotations.map((item) => annotationMarkup(item, height)).join("")}</g>`;
+  markup += play.steps[currentStep].annotations.map((item, index) => annotationMarkup(item, height, index)).join("");
   if (pendingPoint) markup += `<circle cx="${pendingPoint.x*500}" cy="${pendingPoint.y*height}" r="5" fill="#fff" opacity=".8"/>`;
   for (const player of play.players) {
     if (player.team === "defense" && !play.showDefense) continue;
@@ -178,6 +195,13 @@ function renderCourt(frame = play.steps[currentStep]) {
       <text text-anchor="middle" dominant-baseline="central" fill="${defense ? "#36513e" : "#fff"}" font-size="13" font-weight="700" font-family="Arial,sans-serif" pointer-events="none">${escapeText(player.label)}</text></g>`;
   }
   markup += `<g data-ball="true" transform="translate(${frame.ball.x*500} ${frame.ball.y*height})" style="cursor:${teamView ? "default" : tool === "select" ? "grab" : "crosshair"}"><circle r="9" fill="#d97d43" stroke="#f9e3bf" stroke-width="1.5"/><path d="M-8 0H8 M0 -8V8 M-6 -5Q0 0 -6 5 M6 -5Q0 0 6 5" fill="none" stroke="#70452e" stroke-width=".8" pointer-events="none"/></g>`;
+  const selected = play.steps[currentStep].annotations[selectedAnnotation];
+  if (selected && !teamView && !playing && tool === "select") {
+    for (const endpoint of ["from", "to"]) {
+      const p = selected[endpoint];
+      markup += `<circle data-endpoint="${endpoint}" cx="${p.x*500}" cy="${p.y*height}" r="7" fill="#fff" stroke="#294a38" stroke-width="2" style="cursor:grab"><title>Drag ${endpoint === "from" ? "start" : "end"} point</title></circle>`;
+    }
+  }
   svg.innerHTML = markup;
 }
 function renderSteps() {
@@ -204,13 +228,17 @@ function renderSteps() {
   $("#delete-step").disabled = play.steps.length === 1;
 }
 function render() {
+  if (selectionStep !== currentStep || selectionPlay !== play) selectedAnnotation = null;
+  selectionStep = currentStep;
+  selectionPlay = play;
   $("#play-name").value = play.name;
   $("#team-play-name").textContent = play.name;
   $("#play-subtitle").textContent = play.description || play.category || "Build your play, one step at a time.";
   $("#defense-toggle").checked = play.showDefense;
   document.querySelectorAll("[data-court]").forEach((button) => button.classList.toggle("selected", button.dataset.court === play.courtType));
   document.querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("selected", button.dataset.tool === tool));
-  $("#court-hint").textContent = teamView ? "WATCH THE PLAY COME TO LIFE" : tool === "select" ? "DRAG PLAYERS TO POSITION" : pendingPoint ? "CLICK THE END POINT" : `CLICK TWO POINTS TO DRAW A ${tool.toUpperCase()}`;
+  $("#delete-annotation").disabled = selectedAnnotation === null || tool !== "select";
+  $("#court-hint").textContent = teamView ? "WATCH THE PLAY COME TO LIFE" : tool === "select" ? "DRAG PLAYERS OR SELECT A MARKING TO EDIT" : pendingPoint ? "CLICK THE END POINT" : `CLICK A PLAYER OR COURT TO START A ${tool.toUpperCase()}`;
   renderSteps();
   renderCourt();
 }
@@ -221,16 +249,34 @@ function pointFromEvent(event) {
   const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
   return {x:clamp(pt.x/500), y:clamp(pt.y/(play.courtType === "full" ? 940 : 470))};
 }
+function nearbyPlayer(point, radius) {
+  const height = play.courtType === "full" ? 940 : 470;
+  let closest = null, distance = radius;
+  for (const player of play.players) {
+    if (player.team === "defense" && !play.showDefense) continue;
+    const position = play.steps[currentStep].positions[player.id];
+    const candidate = Math.hypot((position.x-point.x)*500, (position.y-point.y)*height);
+    if (candidate < distance) { closest = player.id; distance = candidate; }
+  }
+  return closest;
+}
 svg.addEventListener("pointerdown", (event) => {
   if (teamView || playing || event.button !== 0) return;
   const point = pointFromEvent(event);
+  const step = play.steps[currentStep];
   if (tool !== "select") {
-    if (!pendingPoint) pendingPoint = point;
+    if (!pendingPoint) {
+      const target = event.target.closest("[data-player], [data-ball]");
+      const playerId = target?.dataset.player || (target?.dataset.ball ? step.ballPlayerId : null);
+      pendingPoint = playerId ? {...step.positions[playerId], playerId} : point;
+    }
     else {
       if (Math.hypot(point.x-pendingPoint.x, point.y-pendingPoint.y) > .005) {
-        if (play.steps[currentStep].annotations.length >= 200) toast("A step can contain at most 200 markings.");
+        if (step.annotations.length >= 200) toast("A step can contain at most 200 markings.");
         else {
-          play.steps[currentStep].annotations.push({type:tool, from:pendingPoint, to:point});
+          const annotation = {type:tool, from:{x:pendingPoint.x, y:pendingPoint.y}, to:point};
+          if (pendingPoint.playerId) annotation.fromPlayerId = pendingPoint.playerId;
+          step.annotations.push(annotation);
           setDirty();
         }
       }
@@ -239,23 +285,74 @@ svg.addEventListener("pointerdown", (event) => {
     render();
     return;
   }
-  const target = event.target.closest("[data-player], [data-ball]");
-  if (!target) return;
+  const target = event.target.closest("[data-player], [data-ball], [data-annotation], [data-endpoint]");
+  if (!target) { selectedAnnotation = null; render(); return; }
   pause();
-  dragging = target.dataset.ball ? {ball:true} : {player:target.dataset.player};
+  if (target.dataset.annotation !== undefined) {
+    selectedAnnotation = Number(target.dataset.annotation);
+    render();
+    return;
+  }
+  if (target.dataset.endpoint) {
+    dragging = {endpoint:target.dataset.endpoint, moved:false};
+  } else if (target.dataset.ball) {
+    selectedAnnotation = null;
+    dragging = {ball:true, moved:false};
+  } else {
+    selectedAnnotation = null;
+    const player = target.dataset.player;
+    const position = step.positions[player];
+    dragging = {player, ballOffset:step.ballPlayerId === player ? {x:step.ball.x-position.x, y:step.ball.y-position.y} : null};
+  }
   svg.setPointerCapture(event.pointerId);
+  render();
   event.preventDefault();
 });
 svg.addEventListener("pointermove", (event) => {
   if (!dragging) return;
   const point = pointFromEvent(event);
-  if (dragging.ball) play.steps[currentStep].ball = point;
-  else play.steps[currentStep].positions[dragging.player] = point;
+  const step = play.steps[currentStep];
+  if (dragging.endpoint) {
+    step.annotations[selectedAnnotation][dragging.endpoint] = point;
+    if (dragging.endpoint === "from") delete step.annotations[selectedAnnotation].fromPlayerId;
+    dragging.moved = true;
+  } else if (dragging.ball) {
+    step.ball = point;
+    delete step.ballPlayerId;
+    dragging.moved = true;
+  } else {
+    step.positions[dragging.player] = point;
+    for (const annotation of step.annotations) {
+      if (annotation.fromPlayerId === dragging.player) annotation.from = {...point};
+    }
+    if (dragging.ballOffset) step.ball = {x:clamp(point.x+dragging.ballOffset.x), y:clamp(point.y+dragging.ballOffset.y)};
+  }
   setDirty();
   renderCourt();
 });
-svg.addEventListener("pointerup", () => { dragging = null; });
-svg.addEventListener("pointercancel", () => { dragging = null; });
+svg.addEventListener("pointerup", () => {
+  if (!dragging) return;
+  const step = play.steps[currentStep];
+  if (dragging.moved && (dragging.ball || dragging.endpoint === "from")) {
+    const point = dragging.ball ? step.ball : step.annotations[selectedAnnotation].from;
+    const player = nearbyPlayer(point, dragging.ball ? 30 : 20);
+    if (player) {
+      if (dragging.ball) {
+        step.ballPlayerId = player;
+        const position = step.positions[player];
+        const offset = position.x > .95 ? -.044 : .044;
+        step.ball = {x:clamp(position.x+offset), y:position.y};
+      }
+      else {
+        step.annotations[selectedAnnotation].fromPlayerId = player;
+        step.annotations[selectedAnnotation].from = {...step.positions[player]};
+      }
+    }
+  }
+  dragging = null;
+  render();
+});
+svg.addEventListener("pointercancel", () => { dragging = null; render(); });
 
 function pause(preserveProgress = false) {
   playing = false;
@@ -292,6 +389,8 @@ $("#play").addEventListener("click", () => {
   if (play.steps.length < 2) { toast(teamView ? "This play has only one step." : "Add another step to animate your play."); return; }
   if (currentStep === play.steps.length-1) { currentStep=0; transitionProgress=0; }
   pendingPoint=null;
+  selectedAnnotation=null;
+  $("#delete-annotation").disabled = true;
   playing=true;
   $("#play").textContent="Ⅱ";
   $("#play").setAttribute("aria-label","Pause");
@@ -318,14 +417,18 @@ $("#duplicate-step").addEventListener("click", () => {
 });
 $("#delete-step").addEventListener("click", () => {
   if (play.steps.length <= 1) return;
-  pause(); play.steps.splice(currentStep,1); currentStep=Math.min(currentStep,play.steps.length-1); setDirty(); render();
+  pause(); selectedAnnotation=null; play.steps.splice(currentStep,1); currentStep=Math.min(currentStep,play.steps.length-1); setDirty(); render();
 });
 $("#play-name").addEventListener("input", (event) => { play.name=event.target.value; setDirty(); });
 $("#defense-toggle").addEventListener("change", (event) => { pause(); play.showDefense=event.target.checked; setDirty(); render(); });
 document.querySelectorAll("[data-court]").forEach((button) => button.addEventListener("click", () => { pause(); play.courtType=button.dataset.court; setDirty(); render(); }));
-document.querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => { pause(); tool=button.dataset.tool; pendingPoint=null; render(); }));
-$("#clear-annotations").addEventListener("click", () => { pause(); play.steps[currentStep].annotations=[]; pendingPoint=null; setDirty(); render(); });
-document.addEventListener("keydown", (event) => { if (event.key === "Escape" && pendingPoint) { pendingPoint=null; render(); } });
+document.querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => { pause(); tool=button.dataset.tool; pendingPoint=null; selectedAnnotation=null; render(); }));
+$("#delete-annotation").addEventListener("click", () => {
+  if (selectedAnnotation === null) return;
+  pause(); play.steps[currentStep].annotations.splice(selectedAnnotation,1); selectedAnnotation=null; setDirty(); render();
+});
+$("#clear-annotations").addEventListener("click", () => { pause(); play.steps[currentStep].annotations=[]; pendingPoint=null; selectedAnnotation=null; setDirty(); render(); });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && (pendingPoint || selectedAnnotation !== null)) { pendingPoint=null; selectedAnnotation=null; render(); } });
 
 function saveCurrent() {
   try {
