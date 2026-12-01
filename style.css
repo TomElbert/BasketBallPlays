@@ -64,3 +64,14 @@ html.team-view .court-settings{display:none}
 .player-editor .text-button:disabled{opacity:.5;cursor:default}
 .player-editor p{font-size:10px;line-height:1.5;color:#788674;margin:2px 0 0}
 @media(max-width:760px){#toggle-sidebar{display:none}}
+.theme-control{display:flex;align-items:center;gap:5px;color:#53634f;font-size:10px;font-weight:700}
+.theme-control select{border:1px solid #e3e7df;border-radius:6px;padding:8px;background:#fff;color:#344034}
+#undo:disabled{opacity:.5;cursor:default}
+html[data-theme="ocean"]{background:#edf4f7;--theme-sidebar:#173342;--theme-sidebar-active:#284e61;--theme-accent:#92cbd8;--theme-court-area:#dcebf0;--theme-floor:#b4cad2;--theme-plank-dark:#80a8b8;--theme-plank-light:#d3e2e6;--theme-margin:#91b3c0;--theme-selected:#e5f4f8;--theme-selected-border:#71afc0;--theme-button:#234f63}
+html[data-theme="sunset"]{background:#faf1ec;--theme-sidebar:#432c32;--theme-sidebar-active:#68434a;--theme-accent:#f0b593;--theme-court-area:#f3e3da;--theme-floor:#d8aa87;--theme-plank-dark:#bd805e;--theme-plank-light:#edc8a9;--theme-margin:#cda998;--theme-selected:#fcf0e9;--theme-selected-border:#cf987d;--theme-button:#794a3c}
+html[data-theme="ocean"] .sidebar,html[data-theme="sunset"] .sidebar{background:var(--theme-sidebar)}
+html[data-theme="ocean"] .nav-item.active,html[data-theme="sunset"] .nav-item.active,html[data-theme="ocean"] .sidebar-card,html[data-theme="sunset"] .sidebar-card{background:var(--theme-sidebar-active)}
+html[data-theme="ocean"] .brand-mark,html[data-theme="sunset"] .brand-mark{background:var(--theme-accent)}
+html[data-theme="ocean"] .court-area,html[data-theme="sunset"] .court-area{background:var(--theme-court-area)}
+html[data-theme="ocean"] .tool.selected,html[data-theme="sunset"] .tool.selected,html[data-theme="ocean"] .step-card.selected,html[data-theme="sunset"] .step-card.selected{background:var(--theme-selected);border-color:var(--theme-selected-border)}
+html[data-theme="ocean"] .button-dark,html[data-theme="sunset"] .button-dark,html[data-theme="ocean"] .play-button,html[data-theme="sunset"] .play-button{background:var(--theme-button);border-color:var(--theme-button)}

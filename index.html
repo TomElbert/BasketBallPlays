@@ -36,7 +36,9 @@
           <span class="autosave-note"><span class="status-dot"></span> YOUR CREATIVE SPACE</span>
           <button class="button button-quiet mobile-nav" id="open-library-mobile" type="button">Library</button>
           <button class="button button-quiet mobile-nav" id="open-repo-mobile" type="button">Team</button>
+          <label class="theme-control">Theme <select id="theme-select"><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option></select></label>
           <button class="button button-quiet" id="open-team-share" type="button">↗ Share team view</button>
+          <button class="button button-quiet" id="undo" type="button" title="Undo (Ctrl+Z)" disabled>↶ Undo</button>
           <button class="button button-quiet" id="new-play" type="button"><span>＋</span> New play</button>
           <button class="button button-dark" id="save-play" type="button"><span>↧</span> Save play</button>
         </div>
@@ -74,7 +76,7 @@
             <div class="court-area">
               <div class="court-hint"><span class="hint-dot"></span> <span id="court-hint">DRAG PLAYERS TO POSITION</span></div>
               <div class="court-shell">
-                <svg id="court" viewBox="0 0 500 470" role="img" aria-label="Interactive basketball court. Drag players or select a drawing tool."></svg>
+                <svg id="court" viewBox="0 0 500 470" tabindex="0" role="img" aria-label="Interactive basketball court. Drag players or select a drawing tool."></svg>
               </div>
               <div class="court-footnote"><span><span class="footnote-circle"></span> OFFENSE</span><span><span class="footnote-circle defense"></span> DEFENSE</span><span><span class="footnote-circle ball"></span> BALL</span></div>
               <div class="court-watermark">PLAYBOOK <span>®</span></div>

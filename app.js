@@ -4,6 +4,7 @@ const $ = (selector) => document.querySelector(selector);
 const svg = $("#court");
 const teamView = document.documentElement.classList.contains("team-view");
 const storageKey = "playbook.plays.v1";
+const themeKey = "playbook.theme";
 const types = ["cut", "pass", "dribble", "screen", "shot"];
 const outsideMargin = .14;
 const players = [
@@ -44,6 +45,8 @@ let transitionProgress = 0;
 let dirty = true;
 let manifestRequest = 0;
 let toastTimer;
+let undoHistory = [];
+let editingPlayName = false;
 
 function toast(message) {
   const element = $("#toast");
@@ -57,6 +60,26 @@ function setDirty(value = true) {
   $("#save-state").textContent = dirty ? "UNSAVED" : "SAVED LOCALLY";
 }
 function copy(value) { return structuredClone(value); }
+function rememberUndo() {
+  undoHistory.push({play:copy(play), currentStep});
+  if (undoHistory.length > 40) undoHistory.shift();
+  $("#undo").disabled = false;
+}
+function undo() {
+  if (!undoHistory.length) { toast("Nothing to undo."); return; }
+  pause();
+  photoRequest++;
+  const previous = undoHistory.pop();
+  play = previous.play;
+  currentStep = previous.currentStep;
+  pendingPoint = null;
+  dragging = null;
+  selectedAnnotation = null;
+  editingPlayName = false;
+  $("#undo").disabled = !undoHistory.length;
+  setDirty();
+  render();
+}
 function clamp(value) {
   const margin = play.showOutOfBounds ? outsideMargin : 0;
   return Math.max(.025-margin, Math.min(.975+margin, value));
@@ -100,6 +123,11 @@ function validatePlay(input) {
         if (!ids.has(annotation.fromPlayerId)) throw new Error("A marking refers to an unknown player.");
         clean.fromPlayerId = annotation.fromPlayerId;
         clean.from = copy(cleanPositions[clean.fromPlayerId]);
+      }
+      if (annotation.toPlayerId !== undefined) {
+        if (annotation.type !== "pass" || !ids.has(annotation.toPlayerId)) throw new Error("A pass refers to an unknown receiver.");
+        clean.toPlayerId = annotation.toPlayerId;
+        clean.to = copy(cleanPositions[clean.toPlayerId]);
       }
       return clean;
     });
@@ -147,6 +175,9 @@ function updatePlay(next, saved = false) {
   pause();
   photoRequest++;
   play = validatePlay(next);
+  undoHistory = [];
+  $("#undo").disabled = true;
+  editingPlayName = false;
   currentStep = 0;
   pendingPoint = null;
   tool = "select";
@@ -167,12 +198,12 @@ function courtMarkup(height) {
     <circle cx="250" cy="56" r="8" fill="none" stroke="#fff9e8" stroke-width="2"/>
     <path d="M210 0V190H290V0" fill="#ffffff" opacity=".045"/>
   </g>`;
-  const planks = Array.from({length:10}, (_, i) => `<rect x="${i*50}" width="50" height="${height}" fill="${i%2 ? "#c99761" : "#dfb581"}" opacity=".34"/><path d="M${i*50} 0v${height}" stroke="#987149" opacity=".13"/>`).join("");
+  const planks = Array.from({length:10}, (_, i) => `<rect x="${i*50}" width="50" height="${height}" fill="${i%2 ? "var(--theme-plank-dark, #c99761)" : "var(--theme-plank-light, #dfb581)"}" opacity=".34"/><path d="M${i*50} 0v${height}" stroke="#987149" opacity=".13"/>`).join("");
   return `<defs>
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#fffdf3"/></marker>
     <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="#fffdf3" stroke-width="1.3"/></marker>
     <clipPath id="player-photo-clip"><circle r="15"/></clipPath>
-  </defs>${play.showOutOfBounds ? `<rect x="-${500*outsideMargin}" y="-${height*outsideMargin}" width="${500*(1+2*outsideMargin)}" height="${height*(1+2*outsideMargin)}" fill="#aebda4"/>` : ""}<rect width="500" height="${height}" fill="#d7a672"/>${planks}
+  </defs>${play.showOutOfBounds ? `<rect x="-${500*outsideMargin}" y="-${height*outsideMargin}" width="${500*(1+2*outsideMargin)}" height="${height*(1+2*outsideMargin)}" fill="var(--theme-margin, #aebda4)"/>` : ""}<rect width="500" height="${height}" fill="var(--theme-floor, #d7a672)"/>${planks}
   <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="#fff9e8" stroke-width="3"/>
   ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="#fff9e8" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="#fff9e8" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2"/>`}`;
 }
@@ -303,22 +334,31 @@ function nearbyPlayer(point, radius) {
   }
   return closest;
 }
+function ballAtPlayer(position) {
+  const offset = position.x > .95 ? -.044 : .044;
+  return {x:clamp(position.x+offset), y:position.y};
+}
 svg.addEventListener("pointerdown", (event) => {
   if (teamView || playing || event.button !== 0) return;
+  svg.focus({preventScroll:true});
   const point = pointFromEvent(event);
   const step = play.steps[currentStep];
   if (tool !== "select") {
+    const target = event.target.closest("[data-player], [data-ball]");
+    const playerId = target?.dataset.player || (target?.dataset.ball ? step.ballPlayerId : null) || (tool === "pass" ? nearbyPlayer(point, 20) : null);
     if (!pendingPoint) {
-      const target = event.target.closest("[data-player], [data-ball]");
-      const playerId = target?.dataset.player || (target?.dataset.ball ? step.ballPlayerId : null);
       pendingPoint = playerId ? {...step.positions[playerId], playerId} : point;
     }
     else {
-      if (Math.hypot(point.x-pendingPoint.x, point.y-pendingPoint.y) > .005) {
+      const receiver = tool === "pass" ? playerId : null;
+      const end = receiver ? step.positions[receiver] : point;
+      if (Math.hypot(end.x-pendingPoint.x, end.y-pendingPoint.y) > .005) {
         if (step.annotations.length >= 200) toast("A step can contain at most 200 markings.");
         else {
-          const annotation = {type:tool, from:{x:pendingPoint.x, y:pendingPoint.y}, to:point};
+          const annotation = {type:tool, from:{x:pendingPoint.x, y:pendingPoint.y}, to:{...end}};
           if (pendingPoint.playerId) annotation.fromPlayerId = pendingPoint.playerId;
+          if (receiver) annotation.toPlayerId = receiver;
+          rememberUndo();
           step.annotations.push(annotation);
           setDirty();
         }
@@ -355,9 +395,11 @@ svg.addEventListener("pointermove", (event) => {
   if (!dragging) return;
   const point = pointFromEvent(event);
   const step = play.steps[currentStep];
+  if (!dragging.historyRecorded) { rememberUndo(); dragging.historyRecorded = true; }
   if (dragging.endpoint) {
     step.annotations[selectedAnnotation][dragging.endpoint] = point;
     if (dragging.endpoint === "from") delete step.annotations[selectedAnnotation].fromPlayerId;
+    if (dragging.endpoint === "to") delete step.annotations[selectedAnnotation].toPlayerId;
     dragging.moved = true;
   } else if (dragging.ball) {
     step.ball = point;
@@ -367,6 +409,7 @@ svg.addEventListener("pointermove", (event) => {
     step.positions[dragging.player] = point;
     for (const annotation of step.annotations) {
       if (annotation.fromPlayerId === dragging.player) annotation.from = {...point};
+      if (annotation.toPlayerId === dragging.player) annotation.to = {...point};
     }
     if (dragging.ballOffset) step.ball = {x:clamp(point.x+dragging.ballOffset.x), y:clamp(point.y+dragging.ballOffset.y)};
   }
@@ -376,19 +419,17 @@ svg.addEventListener("pointermove", (event) => {
 svg.addEventListener("pointerup", () => {
   if (!dragging) return;
   const step = play.steps[currentStep];
-  if (dragging.moved && (dragging.ball || dragging.endpoint === "from")) {
-    const point = dragging.ball ? step.ball : step.annotations[selectedAnnotation].from;
+  const annotation = selectedAnnotation === null ? null : step.annotations[selectedAnnotation];
+  if (dragging.moved && (dragging.ball || dragging.endpoint === "from" || (dragging.endpoint === "to" && annotation?.type === "pass"))) {
+    const point = dragging.ball ? step.ball : annotation[dragging.endpoint];
     const player = nearbyPlayer(point, dragging.ball ? 30 : 20);
     if (player) {
       if (dragging.ball) {
         step.ballPlayerId = player;
-        const position = step.positions[player];
-        const offset = position.x > .95 ? -.044 : .044;
-        step.ball = {x:clamp(position.x+offset), y:position.y};
-      }
-      else {
-        step.annotations[selectedAnnotation].fromPlayerId = player;
-        step.annotations[selectedAnnotation].from = {...step.positions[player]};
+        step.ball = ballAtPlayer(step.positions[player]);
+      } else {
+        annotation[dragging.endpoint === "from" ? "fromPlayerId" : "toPlayerId"] = player;
+        annotation[dragging.endpoint] = {...step.positions[player]};
       }
     }
   }
@@ -415,7 +456,7 @@ $("#player-label").addEventListener("change", (event) => {
     return;
   }
   if (label === player.label) return;
-  pause(); player.label = label; setDirty(); render();
+  pause(); rememberUndo(); player.label = label; setDirty(); render();
 });
 $("#player-photo").addEventListener("change", async (event) => {
   const file = event.target.files[0];
@@ -448,7 +489,7 @@ $("#player-photo").addEventListener("change", async (event) => {
     context.drawImage(image, (image.naturalWidth-side)/2, (image.naturalHeight-side)/2, side, side, 0, 0, 128, 128);
     const photo = canvas.toDataURL("image/jpeg", .85);
     if (photo.length > 120000 || !photo.startsWith("data:image/jpeg;base64,")) throw new Error("This browser could not encode the photo.");
-    pause(); player.photo = photo; setDirty(); render(); toast(`Photo added for ${player.label}.`);
+    pause(); rememberUndo(); player.photo = photo; setDirty(); render(); toast(`Photo added for ${player.label}.`);
   } catch (error) {
     toast(`Could not add photo: ${error.message}`);
   } finally {
@@ -459,7 +500,7 @@ $("#remove-player-photo").addEventListener("click", () => {
   photoRequest++;
   const player = play.players.find((item) => item.id === selectedPlayerId);
   if (!player.photo) return;
-  pause(); delete player.photo; setDirty(); render();
+  pause(); rememberUndo(); delete player.photo; setDirty(); render();
 });
 
 function pause(preserveProgress = false) {
@@ -513,24 +554,37 @@ $("#speed").addEventListener("change", () => { if (playing) { pause(true); toast
 $("#duration").addEventListener("change", (event) => {
   const value = Number(event.target.value);
   if (!Number.isFinite(value) || value < .1 || value > 60) { toast("Duration must be between 0.1 and 60 seconds."); event.target.value=play.steps[currentStep].duration; return; }
-  pause(); play.steps[currentStep].duration=value; setDirty(); render();
+  if (value === play.steps[currentStep].duration) return;
+  pause(); rememberUndo(); play.steps[currentStep].duration=value; setDirty(); render();
 });
 $("#insert-step").addEventListener("click", () => {
   if (play.steps.length >= 100) { toast("A play can contain at most 100 steps."); return; }
-  pause(); const step=copy(play.steps[currentStep]); step.annotations=[]; play.steps.splice(currentStep+1,0,step); currentStep++; setDirty(); render();
+  pause(); rememberUndo();
+  const step=copy(play.steps[currentStep]);
+  const pass=[...step.annotations].reverse().find((item) => item.type === "pass" && item.fromPlayerId && item.toPlayerId);
+  if (pass) {
+    step.ballPlayerId=pass.toPlayerId;
+    step.ball=ballAtPlayer(step.positions[pass.toPlayerId]);
+  }
+  step.annotations=[]; play.steps.splice(currentStep+1,0,step); currentStep++; setDirty(); render();
 });
 $("#duplicate-step").addEventListener("click", () => {
   if (play.steps.length >= 100) { toast("A play can contain at most 100 steps."); return; }
-  pause(); play.steps.splice(currentStep+1,0,copy(play.steps[currentStep])); currentStep++; setDirty(); render();
+  pause(); rememberUndo(); play.steps.splice(currentStep+1,0,copy(play.steps[currentStep])); currentStep++; setDirty(); render();
 });
 $("#delete-step").addEventListener("click", () => {
   if (play.steps.length <= 1) return;
-  pause(); selectedAnnotation=null; play.steps.splice(currentStep,1); currentStep=Math.min(currentStep,play.steps.length-1); setDirty(); render();
+  pause(); rememberUndo(); selectedAnnotation=null; play.steps.splice(currentStep,1); currentStep=Math.min(currentStep,play.steps.length-1); setDirty(); render();
 });
-$("#play-name").addEventListener("input", (event) => { play.name=event.target.value; setDirty(); });
-$("#defense-toggle").addEventListener("change", (event) => { pause(); play.showDefense=event.target.checked; setDirty(); render(); });
+$("#play-name").addEventListener("input", (event) => {
+  if (!editingPlayName) { rememberUndo(); editingPlayName=true; }
+  play.name=event.target.value; setDirty();
+});
+$("#play-name").addEventListener("blur", () => { editingPlayName=false; });
+$("#defense-toggle").addEventListener("change", (event) => { pause(); rememberUndo(); play.showDefense=event.target.checked; setDirty(); render(); });
 $("#out-of-bounds").addEventListener("change", (event) => {
   pause();
+  rememberUndo();
   play.showOutOfBounds = event.target.checked;
   pendingPoint = null;
   if (!play.showOutOfBounds) {
@@ -552,7 +606,7 @@ $("#out-of-bounds").addEventListener("change", (event) => {
       }
       for (const annotation of step.annotations) {
         annotation.from = annotation.fromPlayerId ? {...step.positions[annotation.fromPlayerId]} : snap(annotation.from);
-        annotation.to = snap(annotation.to);
+        annotation.to = annotation.toPlayerId ? {...step.positions[annotation.toPlayerId]} : snap(annotation.to);
         if (annotation.via) annotation.via = snap(annotation.via);
       }
     }
@@ -560,14 +614,40 @@ $("#out-of-bounds").addEventListener("change", (event) => {
   }
   setDirty(); render();
 });
-document.querySelectorAll("[data-court]").forEach((button) => button.addEventListener("click", () => { pause(); play.courtType=button.dataset.court; setDirty(); render(); }));
+document.querySelectorAll("[data-court]").forEach((button) => button.addEventListener("click", () => { if (play.courtType === button.dataset.court) return; pause(); rememberUndo(); play.courtType=button.dataset.court; setDirty(); render(); }));
 document.querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => { pause(); tool=button.dataset.tool; pendingPoint=null; selectedAnnotation=null; render(); }));
 $("#delete-annotation").addEventListener("click", () => {
   if (selectedAnnotation === null) return;
-  pause(); play.steps[currentStep].annotations.splice(selectedAnnotation,1); selectedAnnotation=null; setDirty(); render();
+  pause(); rememberUndo(); play.steps[currentStep].annotations.splice(selectedAnnotation,1); selectedAnnotation=null; setDirty(); render();
 });
-$("#clear-annotations").addEventListener("click", () => { pause(); play.steps[currentStep].annotations=[]; pendingPoint=null; selectedAnnotation=null; setDirty(); render(); });
-document.addEventListener("keydown", (event) => { if (event.key === "Escape" && (pendingPoint || selectedAnnotation !== null)) { pendingPoint=null; selectedAnnotation=null; render(); } });
+$("#clear-annotations").addEventListener("click", () => {
+  pause(); if (play.steps[currentStep].annotations.length) { rememberUndo(); play.steps[currentStep].annotations=[]; setDirty(); }
+  pendingPoint=null; selectedAnnotation=null; render();
+});
+$("#undo").addEventListener("click", undo);
+document.addEventListener("keydown", (event) => {
+  if (teamView || document.querySelector("dialog[open]")) return;
+  const control = event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])");
+  const editingText = control && !(control instanceof HTMLSelectElement) &&
+    !(control instanceof HTMLInputElement && ["checkbox", "radio", "file", "button", "submit", "reset", "range", "color"].includes(control.type));
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "z") {
+    if (editingText) return;
+    event.preventDefault(); undo();
+  } else if (control) {
+    return;
+  } else if (event.key === "Escape" && (pendingPoint || selectedAnnotation !== null)) {
+    pendingPoint=null; selectedAnnotation=null; render();
+  } else if (event.key === "Delete" && !event.ctrlKey && !event.metaKey && !event.altKey && selectedAnnotation !== null && !playing) {
+    event.preventDefault(); $("#delete-annotation").click();
+  }
+});
+
+$("#theme-select").addEventListener("change", (event) => {
+  const theme = event.target.value;
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem(themeKey, theme); }
+  catch (error) { toast(`Could not save theme preference: ${error.message}`); }
+});
 
 function saveCurrent() {
   try {
@@ -791,6 +871,15 @@ async function startTeamView() {
   }
 }
 
+try {
+  const theme = localStorage.getItem(themeKey);
+  if (theme && ["forest", "ocean", "sunset"].includes(theme)) {
+    document.documentElement.dataset.theme = theme;
+    $("#theme-select").value = theme;
+  } else if (theme) {
+    toast("The saved theme is not recognized. Choose a theme to replace it.");
+  }
+} catch (error) { toast(`Could not load theme preference: ${error.message}`); }
 if (teamView) startTeamView();
 else { detectRepository(); updateLibraryCount(); }
 render();
