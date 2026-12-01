@@ -5,6 +5,7 @@ const svg = $("#court");
 const teamView = document.documentElement.classList.contains("team-view");
 const storageKey = "playbook.plays.v1";
 const types = ["cut", "pass", "dribble", "screen", "shot"];
+const outsideMargin = .14;
 const players = [
   ...[1, 2, 3, 4, 5].map((n) => ({ id: `o${n}`, label: String(n), team: "offense" })),
   ...[1, 2, 3, 4, 5].map((n) => ({ id: `d${n}`, label: String(n), team: "defense" }))
@@ -56,7 +57,10 @@ function setDirty(value = true) {
   $("#save-state").textContent = dirty ? "UNSAVED" : "SAVED LOCALLY";
 }
 function copy(value) { return structuredClone(value); }
-function clamp(value) { return Math.max(.025, Math.min(.975, value)); }
+function clamp(value) {
+  const margin = play.showOutOfBounds ? outsideMargin : 0;
+  return Math.max(.025-margin, Math.min(.975+margin, value));
+}
 function uid() { return globalThis.crypto?.randomUUID ? crypto.randomUUID() : `play-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`; }
 function escapeText(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]); }
 
@@ -64,6 +68,7 @@ function validatePlay(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("The play must be a JSON object.");
   if (typeof input.name !== "string" || !input.name.trim() || input.name.length > 100) throw new Error("The play needs a name (up to 100 characters).");
   if (!["half", "full"].includes(input.courtType)) throw new Error("courtType must be half or full.");
+  if (input.showOutOfBounds !== undefined && typeof input.showOutOfBounds !== "boolean") throw new Error("showOutOfBounds must be true or false.");
   if (!Array.isArray(input.players) || !input.players.length || input.players.length > 30) throw new Error("The play must have between 1 and 30 players.");
   const ids = new Set();
   const cleanPlayers = input.players.map((player) => {
@@ -77,7 +82,8 @@ function validatePlay(input) {
     return clean;
   });
   function point(value) {
-    if (!value || !Number.isFinite(value.x) || !Number.isFinite(value.y) || value.x < 0 || value.x > 1 || value.y < 0 || value.y > 1) throw new Error("Positions must have x and y coordinates between 0 and 1.");
+    const margin = input.showOutOfBounds ? outsideMargin : 0;
+    if (!value || !Number.isFinite(value.x) || !Number.isFinite(value.y) || value.x < -margin || value.x > 1+margin || value.y < -margin || value.y > 1+margin) throw new Error("Positions must be within the court and any enabled sideline / baseline space.");
     return {x:value.x, y:value.y};
   }
   if (!Array.isArray(input.steps) || !input.steps.length || input.steps.length > 100) throw new Error("A play must contain between 1 and 100 steps.");
@@ -89,6 +95,7 @@ function validatePlay(input) {
     const annotations = step.annotations.map((annotation) => {
       if (!annotation || !types.includes(annotation.type)) throw new Error("An annotation has an unknown action type.");
       const clean = {type:annotation.type, from:point(annotation.from), to:point(annotation.to)};
+      if (annotation.via !== undefined) clean.via = point(annotation.via);
       if (annotation.fromPlayerId !== undefined) {
         if (!ids.has(annotation.fromPlayerId)) throw new Error("A marking refers to an unknown player.");
         clean.fromPlayerId = annotation.fromPlayerId;
@@ -111,6 +118,7 @@ function validatePlay(input) {
     description: typeof input.description === "string" ? input.description.slice(0, 500) : "",
     courtType: input.courtType,
     showDefense: input.showDefense === true,
+    showOutOfBounds: input.showOutOfBounds === true,
     players: cleanPlayers,
     steps
   };
@@ -164,24 +172,27 @@ function courtMarkup(height) {
     <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#fffdf3"/></marker>
     <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="#fffdf3" stroke-width="1.3"/></marker>
     <clipPath id="player-photo-clip"><circle r="15"/></clipPath>
-  </defs><rect width="500" height="${height}" fill="#d7a672"/>${planks}
+  </defs>${play.showOutOfBounds ? `<rect x="-${500*outsideMargin}" y="-${height*outsideMargin}" width="${500*(1+2*outsideMargin)}" height="${height*(1+2*outsideMargin)}" fill="#aebda4"/>` : ""}<rect width="500" height="${height}" fill="#d7a672"/>${planks}
   <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="#fff9e8" stroke-width="3"/>
   ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="#fff9e8" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="#fff9e8" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2"/>`}`;
 }
 function annotationMarkup(annotation, height, index) {
-  const x1 = annotation.from.x * 500, y1 = annotation.from.y * height;
-  const x2 = annotation.to.x * 500, y2 = annotation.to.y * height;
-  let path = `M${x1} ${y1}L${x2} ${y2}`;
-  if (annotation.type === "dribble") {
-    const dx = x2-x1, dy = y2-y1, length = Math.hypot(dx,dy);
-    if (length > 0) {
-      const count = Math.max(2, Math.floor(length/12));
-      for (let i=1; i<count; i++) {
-        const offset = (i%2 ? 5 : -5);
-        path += ` L${x1+dx*i/count-dy/length*offset} ${y1+dy*i/count+dx/length*offset}`;
+  const points = [annotation.from, ...(annotation.via ? [annotation.via] : []), annotation.to]
+    .map((point) => ({x:point.x*500, y:point.y*height}));
+  let path = `M${points[0].x} ${points[0].y}`;
+  for (let segment=1; segment<points.length; segment++) {
+    const start = points[segment-1], end = points[segment];
+    if (annotation.type === "dribble") {
+      const dx = end.x-start.x, dy = end.y-start.y, length = Math.hypot(dx,dy);
+      if (length > 0) {
+        const count = Math.max(2, Math.floor(length/12));
+        for (let i=1; i<count; i++) {
+          const offset = i%2 ? 5 : -5;
+          path += ` L${start.x+dx*i/count-dy/length*offset} ${start.y+dy*i/count+dx/length*offset}`;
+        }
       }
-      path = `M${x1} ${y1}` + path.slice(path.indexOf(" L")) + ` L${x2} ${y2}`;
     }
+    path += ` L${end.x} ${end.y}`;
   }
   const dash = annotation.type === "pass" ? 'stroke-dasharray="6 5"' : annotation.type === "shot" ? 'stroke-dasharray="2 5"' : "";
   const marker = annotation.type === "screen" ? "screen-end" : "arrow";
@@ -192,7 +203,8 @@ function annotationMarkup(annotation, height, index) {
 }
 function renderCourt(frame = play.steps[currentStep]) {
   const height = play.courtType === "full" ? 940 : 470;
-  svg.setAttribute("viewBox", `0 0 500 ${height}`);
+  const margin = play.showOutOfBounds ? outsideMargin : 0;
+  svg.setAttribute("viewBox", `${-500*margin} ${-height*margin} ${500*(1+2*margin)} ${height*(1+2*margin)}`);
   let markup = courtMarkup(height);
   markup += play.steps[currentStep].annotations.map((item, index) => annotationMarkup(item, height, index)).join("");
   if (pendingPoint) markup += `<circle cx="${pendingPoint.x*500}" cy="${pendingPoint.y*height}" r="5" fill="#fff" opacity=".8"/>`;
@@ -210,9 +222,10 @@ function renderCourt(frame = play.steps[currentStep]) {
   markup += `<g data-ball="true" transform="translate(${frame.ball.x*500} ${frame.ball.y*height})" style="cursor:${teamView ? "default" : tool === "select" ? "grab" : "crosshair"}"><circle r="9" fill="#d97d43" stroke="#f9e3bf" stroke-width="1.5"/><path d="M-8 0H8 M0 -8V8 M-6 -5Q0 0 -6 5 M6 -5Q0 0 6 5" fill="none" stroke="#70452e" stroke-width=".8" pointer-events="none"/></g>`;
   const selected = play.steps[currentStep].annotations[selectedAnnotation];
   if (selected && !teamView && !playing && tool === "select") {
-    for (const endpoint of ["from", "to"]) {
-      const p = selected[endpoint];
-      markup += `<circle data-endpoint="${endpoint}" cx="${p.x*500}" cy="${p.y*height}" r="7" fill="#fff" stroke="#294a38" stroke-width="2" style="cursor:grab"><title>Drag ${endpoint === "from" ? "start" : "end"} point</title></circle>`;
+    for (const endpoint of ["from", "via", "to"]) {
+      const p = selected[endpoint] || {x:(selected.from.x+selected.to.x)/2, y:(selected.from.y+selected.to.y)/2};
+      const label = endpoint === "from" ? "start" : endpoint === "to" ? "end" : "bend";
+      markup += `<circle data-endpoint="${endpoint}" cx="${p.x*500}" cy="${p.y*height}" r="7" fill="${endpoint === "via" ? "#c7e38b" : "#fff"}" stroke="#294a38" stroke-width="2" style="cursor:grab"><title>Drag ${label} point</title></circle>`;
     }
   }
   svg.innerHTML = markup;
@@ -263,6 +276,7 @@ function render() {
   $("#team-play-name").textContent = play.name;
   $("#play-subtitle").textContent = play.description || play.category || "Build your play, one step at a time.";
   $("#defense-toggle").checked = play.showDefense;
+  $("#out-of-bounds").checked = play.showOutOfBounds === true;
   document.querySelectorAll("[data-court]").forEach((button) => button.classList.toggle("selected", button.dataset.court === play.courtType));
   document.querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("selected", button.dataset.tool === tool));
   $("#delete-annotation").disabled = selectedAnnotation === null || tool !== "select";
@@ -515,6 +529,37 @@ $("#delete-step").addEventListener("click", () => {
 });
 $("#play-name").addEventListener("input", (event) => { play.name=event.target.value; setDirty(); });
 $("#defense-toggle").addEventListener("change", (event) => { pause(); play.showDefense=event.target.checked; setDirty(); render(); });
+$("#out-of-bounds").addEventListener("change", (event) => {
+  pause();
+  play.showOutOfBounds = event.target.checked;
+  pendingPoint = null;
+  if (!play.showOutOfBounds) {
+    const snap = (point) => ({
+      x:point.x < 0 ? .04 : point.x > 1 ? .96 : point.x,
+      y:point.y < 0 ? .04 : point.y > 1 ? .96 : point.y
+    });
+    const height = play.courtType === "full" ? 940 : 470;
+    for (const step of play.steps) {
+      const oldBall = step.ball;
+      const oldPlayer = step.ballPlayerId ? step.positions[step.ballPlayerId] : null;
+      for (const id of Object.keys(step.positions)) step.positions[id] = snap(step.positions[id]);
+      step.ball = snap(step.ball);
+      if (oldPlayer && (oldPlayer.x !== step.positions[step.ballPlayerId].x || oldPlayer.y !== step.positions[step.ballPlayerId].y || oldBall.x !== step.ball.x || oldBall.y !== step.ball.y)) {
+        const player = step.positions[step.ballPlayerId];
+        if (Math.hypot((step.ball.x-player.x)*500, (step.ball.y-player.y)*height) < 20) {
+          step.ball = {x:player.x > .5 ? player.x-.044 : player.x+.044, y:player.y};
+        }
+      }
+      for (const annotation of step.annotations) {
+        annotation.from = annotation.fromPlayerId ? {...step.positions[annotation.fromPlayerId]} : snap(annotation.from);
+        annotation.to = snap(annotation.to);
+        if (annotation.via) annotation.via = snap(annotation.via);
+      }
+    }
+    toast("Outside positions were moved onto the court in all steps.");
+  }
+  setDirty(); render();
+});
 document.querySelectorAll("[data-court]").forEach((button) => button.addEventListener("click", () => { pause(); play.courtType=button.dataset.court; setDirty(); render(); }));
 document.querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => { pause(); tool=button.dataset.tool; pendingPoint=null; selectedAnnotation=null; render(); }));
 $("#delete-annotation").addEventListener("click", () => {
