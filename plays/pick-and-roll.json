@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "pick-and-roll",
+  "name": "Pick & Roll",
+  "category": "Ball screen",
+  "description": "A high ball screen and a roll to the basket.",
+  "courtType": "half",
+  "showDefense": true,
+  "players": [
+    {"id":"o1","label":"1","team":"offense"},{"id":"o2","label":"2","team":"offense"},{"id":"o3","label":"3","team":"offense"},{"id":"o4","label":"4","team":"offense"},{"id":"o5","label":"5","team":"offense"},
+    {"id":"d1","label":"1","team":"defense"},{"id":"d2","label":"2","team":"defense"},{"id":"d3","label":"3","team":"defense"},{"id":"d4","label":"4","team":"defense"},{"id":"d5","label":"5","team":"defense"}
+  ],
+  "steps": [
+    {
+      "duration": 1.5,
+      "positions": {"o1":{"x":0.5,"y":0.8},"o2":{"x":0.12,"y":0.4},"o3":{"x":0.88,"y":0.4},"o4":{"x":0.2,"y":0.7},"o5":{"x":0.65,"y":0.48},"d1":{"x":0.5,"y":0.7},"d2":{"x":0.2,"y":0.37},"d3":{"x":0.8,"y":0.37},"d4":{"x":0.27,"y":0.65},"d5":{"x":0.6,"y":0.4}},
+      "ball": {"x":0.54,"y":0.78},
+      "annotations": [{"type":"screen","from":{"x":0.65,"y":0.48},"to":{"x":0.58,"y":0.68}},{"type":"dribble","from":{"x":0.5,"y":0.77},"to":{"x":0.67,"y":0.55}}]
+    },
+    {
+      "duration": 1.5,
+      "positions": {"o1":{"x":0.68,"y":0.55},"o2":{"x":0.12,"y":0.4},"o3":{"x":0.88,"y":0.4},"o4":{"x":0.2,"y":0.7},"o5":{"x":0.57,"y":0.65},"d1":{"x":0.57,"y":0.72},"d2":{"x":0.2,"y":0.37},"d3":{"x":0.8,"y":0.37},"d4":{"x":0.27,"y":0.65},"d5":{"x":0.62,"y":0.52}},
+      "ball": {"x":0.72,"y":0.53},
+      "annotations": [{"type":"cut","from":{"x":0.57,"y":0.65},"to":{"x":0.5,"y":0.2}},{"type":"pass","from":{"x":0.68,"y":0.55},"to":{"x":0.5,"y":0.2}}]
+    },
+    {
+      "duration": 1.5,
+      "positions": {"o1":{"x":0.68,"y":0.55},"o2":{"x":0.12,"y":0.4},"o3":{"x":0.88,"y":0.4},"o4":{"x":0.2,"y":0.7},"o5":{"x":0.5,"y":0.2},"d1":{"x":0.62,"y":0.62},"d2":{"x":0.2,"y":0.37},"d3":{"x":0.8,"y":0.37},"d4":{"x":0.27,"y":0.65},"d5":{"x":0.55,"y":0.3}},
+      "ball": {"x":0.54,"y":0.19},
+      "annotations": [{"type":"shot","from":{"x":0.5,"y":0.2},"to":{"x":0.5,"y":0.12}}]
+    }
+  ]
+}

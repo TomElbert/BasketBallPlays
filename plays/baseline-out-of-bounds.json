@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "baseline-out-of-bounds",
+  "name": "Baseline Out-of-Bounds",
+  "category": "Inbound",
+  "description": "Create a quick look off a baseline inbound.",
+  "courtType": "half",
+  "showDefense": false,
+  "players": [
+    {"id":"o1","label":"1","team":"offense"},{"id":"o2","label":"2","team":"offense"},{"id":"o3","label":"3","team":"offense"},{"id":"o4","label":"4","team":"offense"},{"id":"o5","label":"5","team":"offense"},
+    {"id":"d1","label":"1","team":"defense"},{"id":"d2","label":"2","team":"defense"},{"id":"d3","label":"3","team":"defense"},{"id":"d4","label":"4","team":"defense"},{"id":"d5","label":"5","team":"defense"}
+  ],
+  "steps": [
+    {
+      "duration": 1.5,
+      "positions": {"o1":{"x":0.78,"y":0.06},"o2":{"x":0.35,"y":0.2},"o3":{"x":0.65,"y":0.2},"o4":{"x":0.35,"y":0.4},"o5":{"x":0.65,"y":0.4},"d1":{"x":0.72,"y":0.12},"d2":{"x":0.4,"y":0.23},"d3":{"x":0.6,"y":0.23},"d4":{"x":0.4,"y":0.37},"d5":{"x":0.6,"y":0.37}},
+      "ball": {"x":0.82,"y":0.06},
+      "annotations": [{"type":"screen","from":{"x":0.35,"y":0.4},"to":{"x":0.35,"y":0.25}},{"type":"cut","from":{"x":0.35,"y":0.2},"to":{"x":0.12,"y":0.38}}]
+    },
+    {
+      "duration": 1.5,
+      "positions": {"o1":{"x":0.78,"y":0.06},"o2":{"x":0.12,"y":0.38},"o3":{"x":0.65,"y":0.2},"o4":{"x":0.35,"y":0.25},"o5":{"x":0.65,"y":0.4},"d1":{"x":0.72,"y":0.12},"d2":{"x":0.23,"y":0.33},"d3":{"x":0.6,"y":0.23},"d4":{"x":0.4,"y":0.3},"d5":{"x":0.6,"y":0.37}},
+      "ball": {"x":0.82,"y":0.06},
+      "annotations": [{"type":"pass","from":{"x":0.78,"y":0.06},"to":{"x":0.12,"y":0.38}}]
+    },
+    {
+      "duration": 1.5,
+      "positions": {"o1":{"x":0.78,"y":0.16},"o2":{"x":0.12,"y":0.38},"o3":{"x":0.65,"y":0.2},"o4":{"x":0.35,"y":0.25},"o5":{"x":0.65,"y":0.4},"d1":{"x":0.72,"y":0.12},"d2":{"x":0.23,"y":0.33},"d3":{"x":0.6,"y":0.23},"d4":{"x":0.4,"y":0.3},"d5":{"x":0.6,"y":0.37}},
+      "ball": {"x":0.16,"y":0.36},
+      "annotations": [{"type":"shot","from":{"x":0.12,"y":0.38},"to":{"x":0.5,"y":0.12}}]
+    }
+  ]
+}

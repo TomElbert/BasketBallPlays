@@ -1,0 +1,554 @@
+"use strict";
+
+const $ = (selector) => document.querySelector(selector);
+const svg = $("#court");
+const teamView = document.documentElement.classList.contains("team-view");
+const storageKey = "playbook.plays.v1";
+const types = ["cut", "pass", "dribble", "screen", "shot"];
+const players = [
+  ...[1, 2, 3, 4, 5].map((n) => ({ id: `o${n}`, label: String(n), team: "offense" })),
+  ...[1, 2, 3, 4, 5].map((n) => ({ id: `d${n}`, label: String(n), team: "defense" }))
+];
+const positions = (rows) => Object.fromEntries(rows.map(([id, x, y]) => [id, { x, y }]));
+const defaultPlay = {
+  version: 1,
+  id: "horns-set",
+  name: "Horns Set",
+  category: "Half court offense",
+  description: "A classic set with options on both sides.",
+  courtType: "half",
+  showDefense: false,
+  players,
+  steps: [
+    { duration: 1.5, positions: positions([["o1",.5,.84],["o2",.13,.53],["o3",.87,.53],["o4",.34,.4],["o5",.66,.4],["d1",.5,.73],["d2",.22,.52],["d3",.78,.52],["d4",.38,.33],["d5",.62,.33]]), ball: {x:.54,y:.82}, annotations: [{type:"dribble",from:{x:.5,y:.79},to:{x:.46,y:.61}},{type:"screen",from:{x:.34,y:.4},to:{x:.42,y:.53}}] },
+    { duration: 1.5, positions: positions([["o1",.43,.57],["o2",.13,.53],["o3",.87,.53],["o4",.39,.5],["o5",.66,.4],["d1",.48,.61],["d2",.22,.52],["d3",.78,.52],["d4",.37,.42],["d5",.62,.33]]), ball: {x:.47,y:.55}, annotations: [{type:"pass",from:{x:.43,y:.55},to:{x:.7,y:.4}},{type:"cut",from:{x:.39,y:.5},to:{x:.48,y:.19}}] },
+    { duration: 1.5, positions: positions([["o1",.43,.57],["o2",.13,.53],["o3",.87,.53],["o4",.48,.19],["o5",.7,.4],["d1",.48,.61],["d2",.22,.52],["d3",.78,.52],["d4",.44,.27],["d5",.62,.33]]), ball: {x:.66,y:.4}, annotations: [{type:"shot",from:{x:.7,y:.4},to:{x:.5,y:.12}}] }
+  ]
+};
+
+let play = structuredClone(defaultPlay);
+let currentStep = 0;
+let tool = "select";
+let pendingPoint = null;
+let dragging = null;
+let playing = false;
+let animationFrame = null;
+let transitionStart = null;
+let transitionProgress = 0;
+let dirty = true;
+let manifestRequest = 0;
+let toastTimer;
+
+function toast(message) {
+  const element = $("#toast");
+  element.textContent = message;
+  element.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => element.classList.remove("show"), 4000);
+}
+function setDirty(value = true) {
+  dirty = value;
+  $("#save-state").textContent = dirty ? "UNSAVED" : "SAVED LOCALLY";
+}
+function copy(value) { return structuredClone(value); }
+function clamp(value) { return Math.max(.025, Math.min(.975, value)); }
+function uid() { return globalThis.crypto?.randomUUID ? crypto.randomUUID() : `play-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`; }
+function escapeText(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]); }
+
+function validatePlay(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("The play must be a JSON object.");
+  if (typeof input.name !== "string" || !input.name.trim() || input.name.length > 100) throw new Error("The play needs a name (up to 100 characters).");
+  if (!["half", "full"].includes(input.courtType)) throw new Error("courtType must be half or full.");
+  if (!Array.isArray(input.players) || !input.players.length || input.players.length > 30) throw new Error("The play must have between 1 and 30 players.");
+  const ids = new Set();
+  const cleanPlayers = input.players.map((player) => {
+    if (!player || typeof player.id !== "string" || !/^[a-zA-Z0-9_-]{1,40}$/.test(player.id) || ids.has(player.id) || typeof player.label !== "string" || !player.label.trim() || player.label.length > 4 || !["offense", "defense"].includes(player.team)) throw new Error("Each player needs a unique ID, a short label, and an offense or defense team.");
+    ids.add(player.id);
+    return { id: player.id, label: player.label, team: player.team };
+  });
+  function point(value) {
+    if (!value || !Number.isFinite(value.x) || !Number.isFinite(value.y) || value.x < 0 || value.x > 1 || value.y < 0 || value.y > 1) throw new Error("Positions must have x and y coordinates between 0 and 1.");
+    return {x:value.x, y:value.y};
+  }
+  if (!Array.isArray(input.steps) || !input.steps.length || input.steps.length > 100) throw new Error("A play must contain between 1 and 100 steps.");
+  const steps = input.steps.map((step) => {
+    if (!step || !Number.isFinite(step.duration) || step.duration < .1 || step.duration > 60 || !step.positions || typeof step.positions !== "object") throw new Error("Each step needs positions and a duration between 0.1 and 60 seconds.");
+    const cleanPositions = {};
+    for (const player of cleanPlayers) cleanPositions[player.id] = point(step.positions[player.id]);
+    if (!Array.isArray(step.annotations) || step.annotations.length > 200) throw new Error("Each step needs an annotations array (maximum 200).");
+    const annotations = step.annotations.map((annotation) => {
+      if (!annotation || !types.includes(annotation.type)) throw new Error("An annotation has an unknown action type.");
+      return {type:annotation.type, from:point(annotation.from), to:point(annotation.to)};
+    });
+    return {duration:step.duration, positions:cleanPositions, ball:point(step.ball), annotations};
+  });
+  return {
+    version: 1,
+    id: typeof input.id === "string" && input.id.length <= 100 && input.id ? input.id : uid(),
+    name: input.name.trim(),
+    category: typeof input.category === "string" ? input.category.slice(0, 100) : "",
+    description: typeof input.description === "string" ? input.description.slice(0, 500) : "",
+    courtType: input.courtType,
+    showDefense: input.showDefense === true,
+    players: cleanPlayers,
+    steps
+  };
+}
+
+function loadLibrary() {
+  try {
+    const data = localStorage.getItem(storageKey);
+    if (!data) return [];
+    const parsed = JSON.parse(data);
+    if (!Array.isArray(parsed)) throw new Error("Library data is not a list.");
+    return parsed.map(validatePlay);
+  } catch (error) {
+    throw new Error(`Could not read the local library: ${error.message}`);
+  }
+}
+function saveLibrary(list) {
+  try { localStorage.setItem(storageKey, JSON.stringify(list)); }
+  catch (error) { throw new Error(`Could not save to this browser: ${error.message}`); }
+}
+function updateLibraryCount() {
+  try { $("#library-count").textContent = loadLibrary().length; }
+  catch (error) { $("#library-count").textContent = "!"; toast(error.message); }
+}
+function updatePlay(next, saved = false) {
+  pause();
+  play = validatePlay(next);
+  currentStep = 0;
+  pendingPoint = null;
+  tool = "select";
+  setDirty(!saved);
+  render();
+}
+function confirmReplace() {
+  return !dirty || confirm("Replace the current unsaved play? Save it first if you want to keep it.");
+}
+
+function courtMarkup(height) {
+  const full = height === 940;
+  const end = (transform = "") => `<g ${transform ? `transform="${transform}"` : ""}>
+    <path d="M170 0V190H330V0 M190 190a60 60 0 0 0 120 0 M190 190a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2" opacity=".8"/>
+    <path d="M30 0V140 A220 220 0 0 0 470 140V0" fill="none" stroke="#fff9e8" stroke-width="2" opacity=".85"/>
+    <path d="M220 40H280 M250 40V48" fill="none" stroke="#fff9e8" stroke-width="3"/>
+    <circle cx="250" cy="56" r="8" fill="none" stroke="#fff9e8" stroke-width="2"/>
+    <path d="M210 0V190H290V0" fill="#ffffff" opacity=".045"/>
+  </g>`;
+  const planks = Array.from({length:10}, (_, i) => `<rect x="${i*50}" width="50" height="${height}" fill="${i%2 ? "#c99761" : "#dfb581"}" opacity=".34"/><path d="M${i*50} 0v${height}" stroke="#987149" opacity=".13"/>`).join("");
+  return `<defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#fffdf3"/></marker>
+    <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="#fffdf3" stroke-width="1.3"/></marker>
+  </defs><rect width="500" height="${height}" fill="#d7a672"/>${planks}
+  <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="#fff9e8" stroke-width="3"/>
+  ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="#fff9e8" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="#fff9e8" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2"/>`}`;
+}
+function annotationMarkup(annotation, height) {
+  const x1 = annotation.from.x * 500, y1 = annotation.from.y * height;
+  const x2 = annotation.to.x * 500, y2 = annotation.to.y * height;
+  let path = `M${x1} ${y1}L${x2} ${y2}`;
+  if (annotation.type === "dribble") {
+    const dx = x2-x1, dy = y2-y1, length = Math.hypot(dx,dy);
+    if (length > 0) {
+      const count = Math.max(2, Math.floor(length/12));
+      for (let i=1; i<count; i++) {
+        const offset = (i%2 ? 5 : -5);
+        path += ` L${x1+dx*i/count-dy/length*offset} ${y1+dy*i/count+dx/length*offset}`;
+      }
+      path = `M${x1} ${y1}` + path.slice(path.indexOf(" L")) + ` L${x2} ${y2}`;
+    }
+  }
+  const dash = annotation.type === "pass" ? 'stroke-dasharray="6 5"' : annotation.type === "shot" ? 'stroke-dasharray="2 5"' : "";
+  const marker = annotation.type === "screen" ? "screen-end" : "arrow";
+  return `<path d="${path}" fill="none" stroke="#fffdf3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ${dash} marker-end="url(#${marker})" opacity=".95"/>`;
+}
+function renderCourt(frame = play.steps[currentStep]) {
+  const height = play.courtType === "full" ? 940 : 470;
+  svg.setAttribute("viewBox", `0 0 500 ${height}`);
+  let markup = courtMarkup(height);
+  markup += `<g pointer-events="none">${play.steps[currentStep].annotations.map((item) => annotationMarkup(item, height)).join("")}</g>`;
+  if (pendingPoint) markup += `<circle cx="${pendingPoint.x*500}" cy="${pendingPoint.y*height}" r="5" fill="#fff" opacity=".8"/>`;
+  for (const player of play.players) {
+    if (player.team === "defense" && !play.showDefense) continue;
+    const p = frame.positions[player.id];
+    const defense = player.team === "defense";
+    markup += `<g data-player="${escapeText(player.id)}" transform="translate(${p.x*500} ${p.y*height})" style="cursor:${teamView ? "default" : tool === "select" ? "grab" : "crosshair"}">
+      <circle r="17" fill="#000" opacity=".12" transform="translate(0 2)"/><circle r="16" fill="${defense ? "#f8f6e8" : "#294a38"}" stroke="${defense ? "#405d4b" : "#e4edda"}" stroke-width="2"/>
+      <text text-anchor="middle" dominant-baseline="central" fill="${defense ? "#36513e" : "#fff"}" font-size="13" font-weight="700" font-family="Arial,sans-serif" pointer-events="none">${escapeText(player.label)}</text></g>`;
+  }
+  markup += `<g data-ball="true" transform="translate(${frame.ball.x*500} ${frame.ball.y*height})" style="cursor:${teamView ? "default" : tool === "select" ? "grab" : "crosshair"}"><circle r="9" fill="#d97d43" stroke="#f9e3bf" stroke-width="1.5"/><path d="M-8 0H8 M0 -8V8 M-6 -5Q0 0 -6 5 M6 -5Q0 0 6 5" fill="none" stroke="#70452e" stroke-width=".8" pointer-events="none"/></g>`;
+  svg.innerHTML = markup;
+}
+function renderSteps() {
+  $("#step-list").replaceChildren();
+  play.steps.forEach((step, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `step-card${index === currentStep ? " selected" : ""}`;
+    button.setAttribute("aria-pressed", String(index === currentStep));
+    const title = document.createElement("strong");
+    title.textContent = `Step ${index + 1}`;
+    const detail = document.createElement("span");
+    detail.textContent = index === play.steps.length-1 ? "Final position" : `${step.duration}s transition`;
+    const number = document.createElement("span");
+    number.className = "step-number";
+    number.textContent = String(index+1).padStart(2,"0");
+    button.append(title, detail, number);
+    button.addEventListener("click", () => { pause(); currentStep=index; pendingPoint=null; render(); });
+    $("#step-list").append(button);
+  });
+  $("#step-count").textContent = `${String(currentStep+1).padStart(2,"0")} / ${String(play.steps.length).padStart(2,"0")} STEPS`;
+  $("#duration").value = play.steps[currentStep].duration;
+  $("#duration").disabled = currentStep === play.steps.length-1;
+  $("#delete-step").disabled = play.steps.length === 1;
+}
+function render() {
+  $("#play-name").value = play.name;
+  $("#team-play-name").textContent = play.name;
+  $("#play-subtitle").textContent = play.description || play.category || "Build your play, one step at a time.";
+  $("#defense-toggle").checked = play.showDefense;
+  document.querySelectorAll("[data-court]").forEach((button) => button.classList.toggle("selected", button.dataset.court === play.courtType));
+  document.querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("selected", button.dataset.tool === tool));
+  $("#court-hint").textContent = teamView ? "WATCH THE PLAY COME TO LIFE" : tool === "select" ? "DRAG PLAYERS TO POSITION" : pendingPoint ? "CLICK THE END POINT" : `CLICK TWO POINTS TO DRAW A ${tool.toUpperCase()}`;
+  renderSteps();
+  renderCourt();
+}
+
+function pointFromEvent(event) {
+  const matrix = svg.getScreenCTM();
+  if (!matrix) throw new Error("The court is not visible.");
+  const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  return {x:clamp(pt.x/500), y:clamp(pt.y/(play.courtType === "full" ? 940 : 470))};
+}
+svg.addEventListener("pointerdown", (event) => {
+  if (teamView || playing || event.button !== 0) return;
+  const point = pointFromEvent(event);
+  if (tool !== "select") {
+    if (!pendingPoint) pendingPoint = point;
+    else {
+      if (Math.hypot(point.x-pendingPoint.x, point.y-pendingPoint.y) > .005) {
+        if (play.steps[currentStep].annotations.length >= 200) toast("A step can contain at most 200 markings.");
+        else {
+          play.steps[currentStep].annotations.push({type:tool, from:pendingPoint, to:point});
+          setDirty();
+        }
+      }
+      pendingPoint = null;
+    }
+    render();
+    return;
+  }
+  const target = event.target.closest("[data-player], [data-ball]");
+  if (!target) return;
+  pause();
+  dragging = target.dataset.ball ? {ball:true} : {player:target.dataset.player};
+  svg.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+svg.addEventListener("pointermove", (event) => {
+  if (!dragging) return;
+  const point = pointFromEvent(event);
+  if (dragging.ball) play.steps[currentStep].ball = point;
+  else play.steps[currentStep].positions[dragging.player] = point;
+  setDirty();
+  renderCourt();
+});
+svg.addEventListener("pointerup", () => { dragging = null; });
+svg.addEventListener("pointercancel", () => { dragging = null; });
+
+function pause(preserveProgress = false) {
+  playing = false;
+  if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+  animationFrame = null;
+  transitionStart = null;
+  if (!preserveProgress) transitionProgress = 0;
+  $("#play").textContent = "▶";
+  $("#play").setAttribute("aria-label", "Play");
+  $("#play").title = "Play";
+}
+function animate(timestamp) {
+  if (!playing) return;
+  const from = play.steps[currentStep], to = play.steps[currentStep+1];
+  if (!to) { pause(); render(); return; }
+  if (transitionStart === null) transitionStart = timestamp - transitionProgress * from.duration * 1000 / Number($("#speed").value);
+  const progress = Math.min(1, (timestamp-transitionStart) / (from.duration*1000 / Number($("#speed").value)));
+  transitionProgress = progress;
+  const mix = (a,b) => ({x:a.x+(b.x-a.x)*progress, y:a.y+(b.y-a.y)*progress});
+  const frame = {positions:{}, ball:mix(from.ball,to.ball)};
+  for (const player of play.players) frame.positions[player.id] = mix(from.positions[player.id],to.positions[player.id]);
+  renderCourt(frame);
+  if (progress >= 1) {
+    currentStep++;
+    transitionProgress = 0;
+    transitionStart = timestamp;
+    renderSteps();
+    if (currentStep === play.steps.length-1) { pause(); render(); return; }
+  }
+  animationFrame = requestAnimationFrame(animate);
+}
+$("#play").addEventListener("click", () => {
+  if (playing) { pause(true); return; }
+  if (play.steps.length < 2) { toast(teamView ? "This play has only one step." : "Add another step to animate your play."); return; }
+  if (currentStep === play.steps.length-1) { currentStep=0; transitionProgress=0; }
+  pendingPoint=null;
+  playing=true;
+  $("#play").textContent="Ⅱ";
+  $("#play").setAttribute("aria-label","Pause");
+  $("#play").title="Pause";
+  renderSteps();
+  animationFrame=requestAnimationFrame(animate);
+});
+$("#stop").addEventListener("click", () => { pause(); currentStep=0; render(); });
+$("#back").addEventListener("click", () => { pause(); currentStep=Math.max(0,currentStep-1); render(); });
+$("#forward").addEventListener("click", () => { pause(); currentStep=Math.min(play.steps.length-1,currentStep+1); render(); });
+$("#speed").addEventListener("change", () => { if (playing) { pause(true); toast("Playback paused; press play to use the new speed."); } });
+$("#duration").addEventListener("change", (event) => {
+  const value = Number(event.target.value);
+  if (!Number.isFinite(value) || value < .1 || value > 60) { toast("Duration must be between 0.1 and 60 seconds."); event.target.value=play.steps[currentStep].duration; return; }
+  pause(); play.steps[currentStep].duration=value; setDirty(); render();
+});
+$("#insert-step").addEventListener("click", () => {
+  if (play.steps.length >= 100) { toast("A play can contain at most 100 steps."); return; }
+  pause(); const step=copy(play.steps[currentStep]); step.annotations=[]; play.steps.splice(currentStep+1,0,step); currentStep++; setDirty(); render();
+});
+$("#duplicate-step").addEventListener("click", () => {
+  if (play.steps.length >= 100) { toast("A play can contain at most 100 steps."); return; }
+  pause(); play.steps.splice(currentStep+1,0,copy(play.steps[currentStep])); currentStep++; setDirty(); render();
+});
+$("#delete-step").addEventListener("click", () => {
+  if (play.steps.length <= 1) return;
+  pause(); play.steps.splice(currentStep,1); currentStep=Math.min(currentStep,play.steps.length-1); setDirty(); render();
+});
+$("#play-name").addEventListener("input", (event) => { play.name=event.target.value; setDirty(); });
+$("#defense-toggle").addEventListener("change", (event) => { pause(); play.showDefense=event.target.checked; setDirty(); render(); });
+document.querySelectorAll("[data-court]").forEach((button) => button.addEventListener("click", () => { pause(); play.courtType=button.dataset.court; setDirty(); render(); }));
+document.querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => { pause(); tool=button.dataset.tool; pendingPoint=null; render(); }));
+$("#clear-annotations").addEventListener("click", () => { pause(); play.steps[currentStep].annotations=[]; pendingPoint=null; setDirty(); render(); });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && pendingPoint) { pendingPoint=null; render(); } });
+
+function saveCurrent() {
+  try {
+    const clean = validatePlay(play);
+    const list = loadLibrary();
+    const index = list.findIndex((item) => item.id === clean.id);
+    if (index >= 0) list[index] = clean; else list.push(clean);
+    saveLibrary(list); play=clean; setDirty(false); updateLibraryCount(); render(); toast(index >= 0 ? "Play updated in your library." : "Play saved to your library.");
+  } catch (error) { toast(error.message); }
+}
+$("#save-play").addEventListener("click", saveCurrent);
+$("#new-play").addEventListener("click", () => {
+  if (!confirmReplace()) return;
+  const fresh = copy(defaultPlay);
+  fresh.id=uid(); fresh.name="Untitled Play"; fresh.description=""; fresh.steps=[copy(fresh.steps[0])]; fresh.steps[0].annotations=[];
+  updatePlay(fresh);
+});
+function collectionItem(title, detail) {
+  const row=document.createElement("div"); row.className="collection-item";
+  const info=document.createElement("div"); info.className="collection-copy";
+  const name=document.createElement("strong"); name.textContent=title;
+  const desc=document.createElement("small"); desc.textContent=detail;
+  info.append(name,desc); row.append(info); return row;
+}
+function actionButton(label, callback, className="") {
+  const button=document.createElement("button"); button.type="button"; button.textContent=label; button.className=className; button.addEventListener("click",callback); return button;
+}
+function renderLibrary() {
+  const container=$("#library-list"); container.replaceChildren();
+  let list;
+  try { list=loadLibrary(); } catch (error) { container.textContent=error.message; return; }
+  if (!list.length) { const empty=document.createElement("div"); empty.className="empty-state"; empty.textContent="No saved plays yet. Save your first play to start your library."; container.append(empty); return; }
+  for (const item of list) {
+    const row=collectionItem(item.name, `${item.category || "Play"} · ${item.steps.length} ${item.steps.length === 1 ? "step" : "steps"}`);
+    row.append(actionButton("Open", () => { if (!confirmReplace()) return; updatePlay(item,true); $("#library-dialog").close(); }));
+    row.append(actionButton("Rename", () => {
+      const name=prompt("Rename this play:",item.name);
+      if (name === null) return;
+      if (!name.trim() || name.trim().length > 100) { toast("Enter a name between 1 and 100 characters."); return; }
+      try {
+        const fresh=loadLibrary(); const found=fresh.find((entry) => entry.id === item.id);
+        if (!found) throw new Error("This play no longer exists in the library.");
+        found.name=name.trim(); saveLibrary(fresh);
+        if (play.id === item.id && !dirty) { play.name=found.name; render(); }
+        renderLibrary(); toast("Play renamed.");
+      } catch (error) { toast(error.message); }
+    }));
+    row.append(actionButton("Delete", () => {
+      if (!confirm(`Delete "${item.name}" from this browser?`)) return;
+      try { saveLibrary(loadLibrary().filter((entry) => entry.id !== item.id)); if (play.id === item.id) setDirty(); updateLibraryCount(); renderLibrary(); toast("Play deleted from library."); } catch (error) { toast(error.message); }
+    },"delete"));
+    container.append(row);
+  }
+}
+$("#open-library").addEventListener("click", () => { renderLibrary(); $("#library-dialog").showModal(); });
+$("#open-library-mobile").addEventListener("click", () => $("#open-library").click());
+document.querySelectorAll(".close-dialog").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
+$("#export-play").addEventListener("click", () => {
+  try {
+    const clean=validatePlay(play); const blob=new Blob([JSON.stringify(clean,null,2)+"\n"],{type:"application/json"});
+    const url=URL.createObjectURL(blob); const link=document.createElement("a"); link.href=url; link.download=`${clean.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "play"}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
+  } catch (error) { toast(error.message); }
+});
+$("#import-button").addEventListener("click", () => $("#import-file").click());
+$("#import-file").addEventListener("change", async (event) => {
+  const file=event.target.files[0]; event.target.value="";
+  if (!file || !confirmReplace()) return;
+  try { const imported=validatePlay(JSON.parse(await file.text())); imported.id=uid(); updatePlay(imported); $("#library-dialog").close(); toast("Play imported. Save it to add it to your library."); }
+  catch (error) { toast(`Import failed: ${error.message}`); }
+});
+$("#copy-json").addEventListener("click", async () => {
+  try {
+    const json=JSON.stringify(validatePlay(play),null,2)+"\n";
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard access requires HTTPS or localhost. Use Export JSON instead.");
+    await navigator.clipboard.writeText(json); toast("JSON copied. Add it to your repository's plays folder.");
+  } catch (error) { toast(`Could not copy JSON: ${error.message}`); }
+});
+
+function detectRepository() {
+  const match=location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
+  if (!match) return;
+  $("#repo-owner").value=match[1];
+  const first=location.pathname.split("/").filter(Boolean)[0];
+  $("#repo-name").value=first && first.toLowerCase() !== "index.html" ? first : `${match[1]}.github.io`;
+}
+async function fetchJSON(url) {
+  const response=await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status} while loading ${url}`);
+  return response.json();
+}
+async function fetchManifest(base) {
+  const manifest=await fetchJSON(new URL("manifest.json",base));
+  if (!manifest || !Array.isArray(manifest.plays)) throw new Error("Manifest must contain a plays array.");
+  for (const entry of manifest.plays) {
+    if (!entry || typeof entry.file !== "string" || !/^[a-zA-Z0-9_.-]+\.json$/i.test(entry.file) || entry.file.startsWith(".") || typeof entry.title !== "string") throw new Error("Each manifest entry needs a title and a JSON filename within the play folder.");
+  }
+  return manifest;
+}
+async function loadManifest(base) {
+  const request = ++manifestRequest;
+  $("#repo-status").textContent="Loading playbook…";
+  $("#repo-list").replaceChildren();
+  try {
+    const manifest=await fetchManifest(base);
+    if (request !== manifestRequest) return;
+    $("#repo-status").textContent=`${manifest.plays.length} ${manifest.plays.length === 1 ? "play" : "plays"} available. Branch defaults to main; GitHub Pages does not expose its publishing branch.`;
+    if (!manifest.plays.length) { const empty=document.createElement("div"); empty.className="empty-state"; empty.textContent="No plays in this manifest yet."; $("#repo-list").append(empty); }
+    for (const entry of manifest.plays) {
+      const details=[entry.description, Array.isArray(entry.tags) ? entry.tags.filter((tag) => typeof tag === "string").join(" · ") : ""].filter(Boolean).join(" — ");
+      const row=collectionItem(entry.title,details);
+      row.append(actionButton("Open", async () => {
+        if (!confirmReplace()) return;
+        try { const next=validatePlay(await fetchJSON(new URL(entry.file,base))); next.id=uid(); updatePlay(next); $("#repo-dialog").close(); toast("Team play loaded. Save it to your library to keep your edits."); }
+        catch (error) { toast(`Could not load play: ${error.message}`); }
+      }));
+      $("#repo-list").append(row);
+    }
+  } catch (error) { if (request === manifestRequest) $("#repo-status").textContent=`Could not load the playbook: ${error.message}. Serve the site over HTTP or check the repository and branch.`; }
+}
+$("#open-repo").addEventListener("click", () => { $("#repo-dialog").showModal(); loadManifest(new URL("plays/",location.href)); });
+$("#open-repo-mobile").addEventListener("click", () => $("#open-repo").click());
+$("#load-deployed").addEventListener("click", () => loadManifest(new URL("plays/",location.href)));
+$("#load-repo").addEventListener("click", () => {
+  const owner=$("#repo-owner").value.trim(), repo=$("#repo-name").value.trim(), branch=$("#repo-branch").value.trim();
+  if (!/^[a-zA-Z0-9-]+$/.test(owner) || !/^[a-zA-Z0-9_.-]+$/.test(repo) || !branch || branch.split("/").some((part) => !part || part === "." || part === "..")) { $("#repo-status").textContent="Enter a valid public GitHub owner, repository, and branch."; return; }
+  const base=new URL(`https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${branch.split("/").map(encodeURIComponent).join("/")}/plays/`);
+  loadManifest(base);
+});
+
+function teamFolderURL(folder) {
+  const parts=folder.trim().replace(/\/+$/, "").split("/");
+  if (parts.some((part) => !part || part === "." || part === ".." || /[\\?#%\x00-\x1f\x7f]/.test(part)) || folder.length > 500) {
+    throw new Error("Enter a folder relative to this site, such as plays or teams/tigers.");
+  }
+  return new URL(`${parts.map(encodeURIComponent).join("/")}/`, new URL(".", location.href));
+}
+
+let shareRequest=0;
+$("#open-team-share").addEventListener("click", () => $("#team-share-dialog").showModal());
+$("#team-share-form").addEventListener("input", () => {
+  shareRequest++;
+  $("#team-link-result").hidden=true;
+});
+$("#team-share-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const request=++shareRequest;
+  const result=$("#team-link-result");
+  const status=$("#team-link-status");
+  result.hidden=false;
+  $("#team-link").value="";
+  $("#copy-team-link").disabled=true;
+  status.textContent="Checking the play folder…";
+  try {
+    const name=$("#team-name").value.trim();
+    if (!name) throw new Error("Enter a team name.");
+    const folder=$("#team-folder").value.trim().replace(/\/+$/, "");
+    const base=teamFolderURL(folder);
+    const manifest=await fetchManifest(base);
+    if (request !== shareRequest) return;
+    const link=new URL("index.html",new URL(".",location.href));
+    link.searchParams.set("view","team");
+    link.searchParams.set("folder",folder);
+    link.searchParams.set("team",name);
+    $("#team-link").value=link.href;
+    $("#copy-team-link").disabled=false;
+    const local=["localhost","127.0.0.1","::1"].includes(location.hostname);
+    status.textContent=`${manifest.plays.length} ${manifest.plays.length === 1 ? "play" : "plays"} found.${local ? " This is a local preview link; create a new link on your published site to share it." : " Share this link with your players."}`;
+  } catch (error) {
+    if (request === shareRequest) status.textContent=`Could not create the link: ${error.message} Check that the folder and its manifest are published.`;
+  }
+});
+$("#copy-team-link").addEventListener("click", async () => {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard access requires HTTPS or localhost. Select the link and copy it manually.");
+    await navigator.clipboard.writeText($("#team-link").value);
+    toast("Team view link copied.");
+  } catch (error) { $("#team-link-status").textContent=error.message; }
+});
+
+async function startTeamView() {
+  const params=new URLSearchParams(location.search);
+  const name=(params.get("team") || "").trim().slice(0,100) || "Team";
+  $("#team-view-title").textContent=`${name} playbook.`;
+  document.title=`${name} playbook — Playbook`;
+  $("#play-name").readOnly=true;
+  svg.setAttribute("aria-label","Basketball play animation");
+  const status=$("#team-view-status"), select=$("#team-play-select");
+  let base;
+  try {
+    base=teamFolderURL(params.get("folder") || "");
+    const manifest=await fetchManifest(base);
+    select.replaceChildren();
+    if (!manifest.plays.length) {
+      select.add(new Option("No plays available",""));
+      status.textContent="There are no plays in this team's folder yet.";
+      return;
+    }
+    manifest.plays.forEach((entry,index) => select.add(new Option(entry.title,String(index))));
+    select.disabled=false;
+    let request=0;
+    const showPlay=async () => {
+      const current=++request;
+      pause();
+      document.body.classList.remove("team-ready");
+      status.textContent="Loading play…";
+      try {
+        const next=await fetchJSON(new URL(manifest.plays[Number(select.value)].file,base));
+        if (current !== request) return;
+        updatePlay(next);
+        document.body.classList.add("team-ready");
+        status.textContent=`${manifest.plays.length} ${manifest.plays.length === 1 ? "play" : "plays"} in your team playbook.`;
+      } catch (error) {
+        if (current === request) status.textContent=`Could not load this play: ${error.message} Choose another play or contact your coach.`;
+      }
+    };
+    select.addEventListener("change",showPlay);
+    await showPlay();
+  } catch (error) {
+    select.replaceChildren(new Option("Playbook unavailable",""));
+    status.textContent=`Could not load the team playbook: ${error.message} Check the link or contact your coach.`;
+  }
+}
+
+if (teamView) startTeamView();
+else { detectRepository(); updateLibraryCount(); }
+render();

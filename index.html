@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161c19">
+  <title>Playbook — Basketball Play Animation Maker</title>
+  <script>if (new URLSearchParams(location.search).get("view") === "team") document.documentElement.classList.add("team-view");</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="./" aria-label="Playbook home">
+        <span class="brand-mark">P<span>.</span></span>
+        <span><strong>PLAYBOOK</strong><small>THE COACH'S CLIPBOARD</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active" type="button"><span class="nav-icon">▦</span> Play designer <span class="nav-arrow">↗</span></button>
+      <button class="nav-item" id="open-library" type="button"><span class="nav-icon">▤</span> My play library <span id="library-count" class="nav-count">0</span></button>
+      <button class="nav-item" id="open-repo" type="button"><span class="nav-icon">◇</span> Team playbook</button>
+      <div class="sidebar-bottom">
+        <div class="sidebar-card">
+          <span class="sidebar-card-icon">✳</span>
+          <strong>Good plays start here.</strong>
+          <p>Draw it up, bring it to life, and get your team on the same page.</p>
+        </div>
+        <div class="sidebar-footer"><span class="status-dot"></span> YOUR COACHING WORKSPACE <span>↗</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs">WORKSPACE <span>/</span> <b>PLAY DESIGNER</b></div>
+        <div class="top-actions">
+          <span class="autosave-note"><span class="status-dot"></span> YOUR CREATIVE SPACE</span>
+          <button class="button button-quiet mobile-nav" id="open-library-mobile" type="button">Library</button>
+          <button class="button button-quiet mobile-nav" id="open-repo-mobile" type="button">Team</button>
+          <button class="button button-quiet" id="open-team-share" type="button">↗ Share team view</button>
+          <button class="button button-quiet" id="new-play" type="button"><span>＋</span> New play</button>
+          <button class="button button-dark" id="save-play" type="button"><span>↧</span> Save play</button>
+        </div>
+      </header>
+
+      <section class="page">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> THE PLAY DESIGNER <span class="eyebrow-number"> / 01</span></div>
+            <h1>Make your next <em>move.</em></h1>
+            <p>From the clipboard to the court. Bring your plays to life.</p>
+          </div>
+          <div class="heading-badge"><span>✳</span> BUILT FOR THE GAME</div>
+        </div>
+
+        <section class="team-viewer-header" aria-labelledby="team-view-title">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR TEAM PLAYBOOK</div>
+          <h1 id="team-view-title">Team playbook<span>.</span></h1>
+          <p>Pick a play, press play, and see how it comes together.</p>
+          <div class="team-picker">
+            <label for="team-play-select">CHOOSE A PLAY</label>
+            <select id="team-play-select" disabled><option>Loading plays…</option></select>
+            <p id="team-view-status" role="status" aria-live="polite">Loading your team's playbook…</p>
+          </div>
+        </section>
+
+        <div class="workspace">
+          <section class="court-panel panel">
+            <div class="panel-top">
+              <div class="play-title-wrap">
+                <div class="section-kicker">CURRENT PLAY <span class="tiny-dot"></span> <span id="save-state">UNSAVED</span></div>
+                <div class="play-name-line"><input id="play-name" aria-label="Play name" value="Horns Set" maxlength="100"><h2 id="team-play-name"></h2><span class="edit-glyph">✎</span></div>
+                <div class="play-subtitle" id="play-subtitle">A classic set with options on both sides.</div>
+              </div>
+              <div class="court-toggle" aria-label="Court type">
+                <button class="selected" data-court="half" type="button">Half court</button>
+                <button data-court="full" type="button">Full court</button>
+              </div>
+            </div>
+
+            <div class="court-area">
+              <div class="court-hint"><span class="hint-dot"></span> <span id="court-hint">DRAG PLAYERS TO POSITION</span></div>
+              <div class="court-shell">
+                <svg id="court" viewBox="0 0 500 470" role="img" aria-label="Interactive basketball court. Drag players or select a drawing tool."></svg>
+              </div>
+              <div class="court-footnote"><span><span class="footnote-circle"></span> OFFENSE</span><span><span class="footnote-circle defense"></span> DEFENSE</span><span><span class="footnote-circle ball"></span> BALL</span></div>
+              <div class="court-watermark">PLAYBOOK <span>®</span></div>
+            </div>
+
+            <div class="timeline">
+              <div class="timeline-head"><div><span class="section-kicker">PLAY SEQUENCE</span><h2>Bring it to life <span>✳</span></h2></div><div class="timeline-count" id="step-count">01 / 03 STEPS</div></div>
+              <div class="timeline-track" id="step-list"></div>
+              <div class="playback-row">
+                <div class="playback-controls">
+                  <button class="icon-button" id="stop" type="button" title="Stop and reset" aria-label="Stop and reset">■</button>
+                  <button class="icon-button" id="back" type="button" title="Previous step" aria-label="Previous step">|◀</button>
+                  <button class="play-button" id="play" type="button" title="Play" aria-label="Play">▶</button>
+                  <button class="icon-button" id="forward" type="button" title="Next step" aria-label="Next step">▶|</button>
+                  <label class="speed-label" for="speed">SPEED</label>
+                  <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+                </div>
+                <label class="duration-label">TRANSITION <input id="duration" type="number" min="0.1" max="60" step="0.1" value="1.5" aria-label="Transition duration in seconds"> <span>SEC</span></label>
+              </div>
+              <div class="step-actions">
+                <button id="insert-step" type="button">＋ Add step</button>
+                <button id="duplicate-step" type="button">⧉ Duplicate</button>
+                <button id="delete-step" type="button">− Delete step</button>
+                <span>Duration is the transition <strong>to the next step</strong>.</span>
+              </div>
+            </div>
+          </section>
+
+          <aside class="editor-panel">
+            <div class="editor-heading"><div><div class="section-kicker">YOUR TOOLKIT</div><h2>Draw it up<span>.</span></h2></div><span class="editor-heading-icon">↗</span></div>
+            <div class="tool-group">
+              <div class="group-heading"><span>01</span><h3>COURT TOOLS</h3></div>
+              <p>Choose a tool, then make your mark.</p>
+              <div class="tool-grid" id="tools">
+                <button class="tool selected" data-tool="select" type="button"><span class="tool-icon">↖</span><span>Select<small>Move players</small></span></button>
+                <button class="tool" data-tool="cut" type="button"><span class="tool-icon">↗</span><span>Cut<small>Player movement</small></span></button>
+                <button class="tool" data-tool="pass" type="button"><span class="tool-icon pass-icon">⇢</span><span>Pass<small>Move the ball</small></span></button>
+                <button class="tool" data-tool="dribble" type="button"><span class="tool-icon">⌁</span><span>Dribble<small>With the ball</small></span></button>
+                <button class="tool" data-tool="screen" type="button"><span class="tool-icon">⊣</span><span>Screen<small>Set a pick</small></span></button>
+                <button class="tool" data-tool="shot" type="button"><span class="tool-icon">◎</span><span>Shot<small>Take the shot</small></span></button>
+              </div>
+              <button class="text-button" id="clear-annotations" type="button">↺ &nbsp; Clear step markings</button>
+            </div>
+            <div class="tool-group players-group">
+              <div class="group-heading"><span>02</span><h3>ON THE COURT</h3></div>
+              <div class="player-row"><div class="player-row-copy"><strong>Offense</strong><small>Starting five</small></div><div class="avatar-stack"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
+              <div class="player-row"><div class="player-row-copy"><strong>Defense</strong><small>Show defenders</small></div><label class="switch"><input id="defense-toggle" type="checkbox" aria-label="Show defenders"><span></span></label></div>
+            </div>
+            <div class="coach-tip"><div class="tip-icon">✳</div><div><strong>COACH'S TIP</strong><p>Select a drawing tool and click two points on the court to add a play action.</p></div></div>
+            <div class="editor-bottom"><span>DESIGNED FOR THE DETAILS</span><span>✳</span></div>
+          </aside>
+        </div>
+        <footer class="page-footer"><span>MADE FOR THE LOVE OF THE GAME.</span><span>YOUR PLAY. YOUR WAY. &nbsp; © PLAYBOOK</span></footer>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="library-dialog">
+    <div class="dialog-head"><div><div class="section-kicker">YOUR COLLECTION</div><h2>My play library<span>.</span></h2></div><button class="close-dialog" type="button" aria-label="Close">×</button></div>
+    <p class="dialog-intro">Saved in this browser, ready for your next practice.</p>
+    <div id="library-list" class="collection-list"></div>
+    <div class="dialog-actions"><button class="button button-quiet" id="export-play" type="button">↓ Export JSON</button><button class="button button-quiet" id="import-button" type="button">↑ Import JSON</button><button class="button button-dark" id="copy-json" type="button">⧉ Copy JSON for GitHub</button></div>
+    <input id="import-file" type="file" accept=".json,application/json" hidden>
+  </dialog>
+
+  <dialog id="repo-dialog">
+    <div class="dialog-head"><div><div class="section-kicker">SHARED WITH YOUR TEAM</div><h2>Team playbook<span>.</span></h2></div><button class="close-dialog" type="button" aria-label="Close">×</button></div>
+    <p class="dialog-intro">Load plays from your deployed playbook or a public GitHub repository.</p>
+    <div class="repo-fields">
+      <label>OWNER<input id="repo-owner" placeholder="GitHub owner"></label>
+      <label>REPOSITORY<input id="repo-name" placeholder="Repository name"></label>
+      <label>BRANCH<input id="repo-branch" value="main" placeholder="main"></label>
+    </div>
+    <div class="repo-actions"><button class="button button-dark" id="load-repo" type="button">↻ Load repository</button><button class="button button-quiet" id="load-deployed" type="button">Use deployed playbook</button></div>
+    <p class="repo-note" id="repo-status">The deployed playbook is loaded from this site's plays folder. Branch defaults to main; GitHub Pages does not expose its publishing branch.</p>
+    <div id="repo-list" class="collection-list"></div>
+  </dialog>
+  <dialog id="team-share-dialog">
+    <div class="dialog-head"><div><div class="section-kicker">FOR YOUR PLAYERS</div><h2>Share a team view<span>.</span></h2></div><button class="close-dialog" type="button" aria-label="Close">×</button></div>
+    <p class="dialog-intro">Create a viewer link for a published folder of plays. Players can watch and step through plays without the editing tools.</p>
+    <form id="team-share-form">
+      <div class="team-share-fields">
+        <label for="team-name">TEAM NAME<input id="team-name" maxlength="100" placeholder="e.g. Tigers" required></label>
+        <label for="team-folder">PLAY FOLDER<input id="team-folder" value="plays" placeholder="e.g. teams/tigers" required></label>
+      </div>
+      <p class="repo-note">Use a folder relative to this site, containing a manifest.json and its play files. Publish it on GitHub Pages before sharing. Anyone with the link can view public plays.</p>
+      <div class="repo-actions"><button class="button button-dark" type="submit">Create viewer link</button></div>
+    </form>
+    <div id="team-link-result" hidden>
+      <label for="team-link">YOUR TEAM VIEW LINK</label>
+      <div class="team-link-row"><input id="team-link" readonly><button class="button button-quiet" id="copy-team-link" type="button">Copy link</button></div>
+      <p id="team-link-status" class="repo-note" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

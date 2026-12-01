@@ -1,0 +1,22 @@
+{
+  "plays": [
+    {
+      "file": "horns.json",
+      "title": "Horns Set",
+      "tags": ["half court", "offense"],
+      "description": "A classic set with options on both sides."
+    },
+    {
+      "file": "pick-and-roll.json",
+      "title": "Pick & Roll",
+      "tags": ["screen", "two-player game"],
+      "description": "A high ball screen and a roll to the basket."
+    },
+    {
+      "file": "baseline-out-of-bounds.json",
+      "title": "Baseline Out-of-Bounds",
+      "tags": ["inbound", "baseline"],
+      "description": "Create a quick look off a baseline inbound."
+    }
+  ]
+}
