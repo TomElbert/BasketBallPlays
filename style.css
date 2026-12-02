@@ -75,3 +75,97 @@ html[data-theme="ocean"] .brand-mark,html[data-theme="sunset"] .brand-mark{backg
 html[data-theme="ocean"] .court-area,html[data-theme="sunset"] .court-area{background:var(--theme-court-area)}
 html[data-theme="ocean"] .tool.selected,html[data-theme="sunset"] .tool.selected,html[data-theme="ocean"] .step-card.selected,html[data-theme="sunset"] .step-card.selected{background:var(--theme-selected);border-color:var(--theme-selected-border)}
 html[data-theme="ocean"] .button-dark,html[data-theme="sunset"] .button-dark,html[data-theme="ocean"] .play-button,html[data-theme="sunset"] .play-button{background:var(--theme-button);border-color:var(--theme-button)}
+
+html[data-theme="studio"]{
+  background:#f5f7fa;color:#1c2733;--ink:#1c2733;--muted:#758293;--border:#e7ebf0;
+  --theme-sidebar:#fff;--theme-sidebar-active:#edf3ff;--theme-accent:#315fd2;
+  --theme-court-area:#f1f4f7;--theme-floor:#dfe8eb;--theme-plank-dark:#dfe8eb;
+  --theme-plank-light:#dfe8eb;--theme-margin:#cddadd;--theme-selected:#edf3ff;
+  --theme-selected-border:#9bb6f2;--theme-button:#2858c7;--theme-court-line:#526673;
+  font-family:Inter,"Segoe UI",Arial,sans-serif
+}
+html[data-theme="studio"] body{background:#f5f7fa;color:#1c2733}
+html[data-theme="studio"] .sidebar{background:#fff;color:#748091;border-right:1px solid #e7ebf0}
+html[data-theme="studio"] .brand{color:#1c2733}
+html[data-theme="studio"] .brand-mark{background:#315fd2;color:#fff;border-radius:9px;font-family:inherit;font-weight:700}
+html[data-theme="studio"] .brand-mark span{color:#bdd0ff}
+html[data-theme="studio"] .brand small{color:#929cab}
+html[data-theme="studio"] .side-label,html[data-theme="studio"] .section-kicker{color:#778495}
+html[data-theme="studio"] .nav-item{color:#647285;border-radius:7px}
+html[data-theme="studio"] .nav-item.active{color:#244eaf;background:#edf3ff}
+html[data-theme="studio"] .nav-icon,html[data-theme="studio"] .nav-arrow,html[data-theme="studio"] .nav-count{color:#315fd2}
+html[data-theme="studio"] .sidebar-card{background:#f5f8fc;border-color:#e8edf4}
+html[data-theme="studio"] .sidebar-card-icon,html[data-theme="studio"] .editor-bottom span:last-child{color:#315fd2}
+html[data-theme="studio"] .sidebar-card strong{font-family:inherit;color:#253243;font-weight:650}
+html[data-theme="studio"] .sidebar-card p,html[data-theme="studio"] .sidebar-footer{color:#7d8998}
+html[data-theme="studio"] .sidebar-footer{border-color:#e8edf2}
+html[data-theme="studio"] .status-dot{background:#3971df}
+html[data-theme="studio"] .topbar{background:#fff;border-color:#e7ebf0}
+html[data-theme="studio"] .breadcrumbs b{color:#354255}
+html[data-theme="studio"] .button{border-radius:6px}
+html[data-theme="studio"] .button-quiet{background:#fff;border-color:#e0e6ee;color:#39475a}
+html[data-theme="studio"] .button-quiet:hover{background:#f5f8fc}
+html[data-theme="studio"] .button-dark,html[data-theme="studio"] .play-button{background:#2858c7;border-color:#2858c7}
+html[data-theme="studio"] .button-dark:hover{background:#1e49ad}
+html[data-theme="studio"] .panel,html[data-theme="studio"] .editor-panel{border-color:#e4e9ef;border-radius:9px;box-shadow:0 2px 8px #25354a0a}
+html[data-theme="studio"] h1,html[data-theme="studio"] .timeline h2,html[data-theme="studio"] .editor-heading h2,html[data-theme="studio"] .dialog-head h2,html[data-theme="studio"] #play-name,html[data-theme="studio"] #team-play-name{font-family:inherit;color:#1d2937;font-weight:650;letter-spacing:-.6px}
+html[data-theme="studio"] h1{font-size:34px}
+html[data-theme="studio"] #play-name{font-size:22px}
+html[data-theme="studio"] .play-title-wrap .section-kicker{color:#748294}
+html[data-theme="studio"] .play-subtitle{color:#748294}
+html[data-theme="studio"] .court-toggle{background:#f1f4f8}
+html[data-theme="studio"] .court-toggle button{color:#6e7c8e}
+html[data-theme="studio"] .court-toggle button.selected{color:#284fa8;box-shadow:0 1px 3px #25354a1c}
+html[data-theme="studio"] .out-of-bounds-option{color:#56667a}
+html[data-theme="studio"] .court-area{background:#f1f4f7}
+html[data-theme="studio"] .court-area:before,html[data-theme="studio"] .court-area:after{border-color:#e5eaf0}
+html[data-theme="studio"] .court-hint,html[data-theme="studio"] .court-footnote{color:#65768a}
+html[data-theme="studio"] .hint-dot,html[data-theme="studio"] .footnote-circle{background:#315fd2}
+html[data-theme="studio"] .footnote-circle.defense{background:#fff;border-color:#526673}
+html[data-theme="studio"] .footnote-circle.ball{background:#e27d42}
+html[data-theme="studio"] .court-shell{filter:drop-shadow(0 5px 10px #35495a16)}
+html[data-theme="studio"] .court-shell svg{background:#dfe8eb}
+html[data-theme="studio"] .court-plank{display:none}
+html[data-theme="studio"] .court-watermark{color:#8794a2}
+html[data-theme="studio"] .timeline h2 span,html[data-theme="studio"] .editor-heading h2 span,html[data-theme="studio"] .dialog-head h2 span{color:#315fd2}
+html[data-theme="studio"] .timeline-count,html[data-theme="studio"] .step-card{color:#748294}
+html[data-theme="studio"] .step-card{background:#f7f9fb;border-color:#e7ebf0}
+html[data-theme="studio"] .step-card strong{color:#3f4d60}
+html[data-theme="studio"] .step-card.selected,html[data-theme="studio"] .tool.selected{background:#edf3ff;border-color:#9bb6f2;color:#244eaf}
+html[data-theme="studio"] .playback-row{border-color:#edf0f4}
+html[data-theme="studio"] .icon-button{color:#58697e}
+html[data-theme="studio"] .speed-label,html[data-theme="studio"] .duration-label{color:#758293}
+html[data-theme="studio"] #speed{background:#f1f4f8;color:#42546b}
+html[data-theme="studio"] .duration-label input{border-color:#e0e6ee;color:#42546b}
+html[data-theme="studio"] .step-actions button,html[data-theme="studio"] .text-button{color:#315fd2}
+html[data-theme="studio"] .step-actions span{color:#8390a0}
+html[data-theme="studio"] .editor-heading{border-color:#e7ebf0}
+html[data-theme="studio"] .editor-heading-icon{border-color:#e2e8f0;color:#315fd2}
+html[data-theme="studio"] .tool-group{border-color:#e7ebf0}
+html[data-theme="studio"] .group-heading span{color:#8292a5}
+html[data-theme="studio"] .group-heading h3{color:#48586c}
+html[data-theme="studio"] .tool-group>p,html[data-theme="studio"] .tool small{color:#7d8998}
+html[data-theme="studio"] .tool{border-color:#e5eaf0;color:#45556a}
+html[data-theme="studio"] .tool:hover{border-color:#9bb6f2}
+html[data-theme="studio"] .tool-icon{background:#f1f4f8;color:#315fd2}
+html[data-theme="studio"] .tool.selected .tool-icon{background:#dce7ff}
+html[data-theme="studio"] .player-row-copy strong{color:#3e4d60}
+html[data-theme="studio"] .player-row-copy small{color:#8793a1}
+html[data-theme="studio"] .avatar-stack span{background:#315fd2}
+html[data-theme="studio"] .switch input:checked+span{background:#315fd2}
+html[data-theme="studio"] .coach-tip{background:#f2f6ff;border-color:#e2eaff}
+html[data-theme="studio"] .tip-icon,html[data-theme="studio"] .coach-tip strong{color:#315fd2}
+html[data-theme="studio"] .coach-tip p{color:#687a93}
+html[data-theme="studio"] .editor-bottom{border-color:#e7ebf0;color:#8793a1}
+html[data-theme="studio"] .page-footer{color:#8793a1}
+html[data-theme="studio"] .theme-control{color:#58697d}
+html[data-theme="studio"] .theme-control select{border-color:#e0e6ee;color:#39475a}
+html[data-theme="studio"] dialog{border:1px solid #e5eaf0}
+html[data-theme="studio"] .dialog-intro,html[data-theme="studio"] .repo-note{color:#748294}
+html[data-theme="studio"] .collection-item{border-color:#e5eaf0}
+html[data-theme="studio"] .collection-item button{background:#edf3ff;color:#315fd2}
+html[data-theme="studio"] .empty-state{background:#f5f8fc;color:#748294}
+html[data-theme="studio"] .team-share-fields label,html[data-theme="studio"] #team-link-result>label,html[data-theme="studio"] .team-picker label,html[data-theme="studio"] .player-editor label{color:#65758a}
+html[data-theme="studio"] .team-share-fields input,html[data-theme="studio"] .team-link-row input,html[data-theme="studio"] .team-picker select,html[data-theme="studio"] .player-editor select,html[data-theme="studio"] .player-editor input[type=text]{border-color:#dfe6ee;color:#35465a}
+html[data-theme="studio"] #toast{background:#243c70}
+html[data-theme="studio"] button:focus-visible,html[data-theme="studio"] input:focus-visible,html[data-theme="studio"] select:focus-visible{outline-color:#315fd2}

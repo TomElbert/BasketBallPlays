@@ -192,20 +192,20 @@ function confirmReplace() {
 function courtMarkup(height) {
   const full = height === 940;
   const end = (transform = "") => `<g ${transform ? `transform="${transform}"` : ""}>
-    <path d="M170 0V190H330V0 M190 190a60 60 0 0 0 120 0 M190 190a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2" opacity=".8"/>
-    <path d="M30 0V140 A220 220 0 0 0 470 140V0" fill="none" stroke="#fff9e8" stroke-width="2" opacity=".85"/>
-    <path d="M220 40H280 M250 40V48" fill="none" stroke="#fff9e8" stroke-width="3"/>
-    <circle cx="250" cy="56" r="8" fill="none" stroke="#fff9e8" stroke-width="2"/>
+    <path d="M170 0V190H330V0 M190 190a60 60 0 0 0 120 0 M190 190a60 60 0 0 1 120 0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2" opacity=".8"/>
+    <path d="M30 0V140 A220 220 0 0 0 470 140V0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2" opacity=".85"/>
+    <path d="M220 40H280 M250 40V48" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="3"/>
+    <circle cx="250" cy="56" r="8" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/>
     <path d="M210 0V190H290V0" fill="#ffffff" opacity=".045"/>
   </g>`;
-  const planks = Array.from({length:10}, (_, i) => `<rect x="${i*50}" width="50" height="${height}" fill="${i%2 ? "var(--theme-plank-dark, #c99761)" : "var(--theme-plank-light, #dfb581)"}" opacity=".34"/><path d="M${i*50} 0v${height}" stroke="#987149" opacity=".13"/>`).join("");
+  const planks = Array.from({length:10}, (_, i) => `<g class="court-plank"><rect x="${i*50}" width="50" height="${height}" fill="${i%2 ? "var(--theme-plank-dark, #c99761)" : "var(--theme-plank-light, #dfb581)"}" opacity=".34"/><path d="M${i*50} 0v${height}" stroke="#987149" opacity=".13"/></g>`).join("");
   return `<defs>
-    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#fffdf3"/></marker>
-    <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="#fffdf3" stroke-width="1.3"/></marker>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="var(--theme-court-line, #fffdf3)"/></marker>
+    <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="var(--theme-court-line, #fffdf3)" stroke-width="1.3"/></marker>
     <clipPath id="player-photo-clip"><circle r="15"/></clipPath>
   </defs>${play.showOutOfBounds ? `<rect x="-${500*outsideMargin}" y="-${height*outsideMargin}" width="${500*(1+2*outsideMargin)}" height="${height*(1+2*outsideMargin)}" fill="var(--theme-margin, #aebda4)"/>` : ""}<rect width="500" height="${height}" fill="var(--theme-floor, #d7a672)"/>${planks}
-  <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="#fff9e8" stroke-width="3"/>
-  ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="#fff9e8" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="#fff9e8" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="#fff9e8" stroke-width="2"/>`}`;
+  <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="3"/>
+  ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/>`}`;
 }
 function annotationMarkup(annotation, height, index) {
   const points = [annotation.from, ...(annotation.via ? [annotation.via] : []), annotation.to]
@@ -873,7 +873,7 @@ async function startTeamView() {
 
 try {
   const theme = localStorage.getItem(themeKey);
-  if (theme && ["forest", "ocean", "sunset"].includes(theme)) {
+  if (theme && ["studio", "forest", "ocean", "sunset"].includes(theme)) {
     document.documentElement.dataset.theme = theme;
     $("#theme-select").value = theme;
   } else if (theme) {
