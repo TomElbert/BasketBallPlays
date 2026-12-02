@@ -513,6 +513,22 @@ function pause(preserveProgress = false) {
   $("#play").setAttribute("aria-label", "Play");
   $("#play").title = "Play";
 }
+function interpolatePoint(start, end, progress) {
+  return {x:start.x+(end.x-start.x)*progress, y:start.y+(end.y-start.y)*progress};
+}
+function interpolateMovement(start, end, annotation, progress, height) {
+  const matchesEnd = (point) => Math.hypot((point.x-end.x)*500, (point.y-end.y)*height) < .01;
+  if (!annotation?.via || (!matchesEnd(annotation.to) && !matchesEnd({x:clamp(annotation.to.x), y:clamp(annotation.to.y)}))) {
+    return interpolatePoint(start, end, progress);
+  }
+  const via = annotation.via;
+  const first = Math.hypot((via.x-start.x)*500, (via.y-start.y)*height);
+  const second = Math.hypot((end.x-via.x)*500, (end.y-via.y)*height);
+  const distance = (first+second)*progress;
+  if (distance < first) return interpolatePoint(start, via, distance/first);
+  if (second) return interpolatePoint(via, end, (distance-first)/second);
+  return {...end};
+}
 function animate(timestamp) {
   if (!playing) return;
   const from = play.steps[currentStep], to = play.steps[currentStep+1];
@@ -520,9 +536,24 @@ function animate(timestamp) {
   if (transitionStart === null) transitionStart = timestamp - transitionProgress * from.duration * 1000 / Number($("#speed").value);
   const progress = Math.min(1, (timestamp-transitionStart) / (from.duration*1000 / Number($("#speed").value)));
   transitionProgress = progress;
-  const mix = (a,b) => ({x:a.x+(b.x-a.x)*progress, y:a.y+(b.y-a.y)*progress});
-  const frame = {positions:{}, ball:mix(from.ball,to.ball)};
-  for (const player of play.players) frame.positions[player.id] = mix(from.positions[player.id],to.positions[player.id]);
+  const paths = new Map();
+  for (const annotation of from.annotations) {
+    if (annotation.fromPlayerId && ["cut", "dribble", "screen"].includes(annotation.type)) paths.set(annotation.fromPlayerId, annotation);
+  }
+  const height = play.courtType === "full" ? 940 : 470;
+  const frame = {positions:{}, ball:interpolatePoint(from.ball,to.ball,progress)};
+  for (const player of play.players) {
+    frame.positions[player.id] = interpolateMovement(from.positions[player.id], to.positions[player.id], paths.get(player.id), progress, height);
+  }
+  if (from.ballPlayerId && from.ballPlayerId === to.ballPlayerId) {
+    const id = from.ballPlayerId;
+    const offset = interpolatePoint(
+      {x:from.ball.x-from.positions[id].x, y:from.ball.y-from.positions[id].y},
+      {x:to.ball.x-to.positions[id].x, y:to.ball.y-to.positions[id].y},
+      progress
+    );
+    frame.ball = {x:frame.positions[id].x+offset.x, y:frame.positions[id].y+offset.y};
+  }
   renderCourt(frame);
   if (progress >= 1) {
     currentStep++;
