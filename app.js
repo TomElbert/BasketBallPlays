@@ -561,6 +561,13 @@ $("#insert-step").addEventListener("click", () => {
   if (play.steps.length >= 100) { toast("A play can contain at most 100 steps."); return; }
   pause(); rememberUndo();
   const step=copy(play.steps[currentStep]);
+  for (const annotation of step.annotations) {
+    if (["cut", "dribble", "screen"].includes(annotation.type) && annotation.fromPlayerId) {
+      const position={x:clamp(annotation.to.x), y:clamp(annotation.to.y)};
+      step.positions[annotation.fromPlayerId]=position;
+      if (step.ballPlayerId === annotation.fromPlayerId) step.ball=ballAtPlayer(position);
+    }
+  }
   const pass=[...step.annotations].reverse().find((item) => item.type === "pass" && item.fromPlayerId && item.toPlayerId);
   if (pass) {
     step.ballPlayerId=pass.toPlayerId;
