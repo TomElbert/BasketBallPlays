@@ -119,6 +119,10 @@ function validatePlay(input) {
       if (!annotation || !types.includes(annotation.type)) throw new Error("An annotation has an unknown action type.");
       const clean = {type:annotation.type, from:point(annotation.from), to:point(annotation.to)};
       if (annotation.via !== undefined) clean.via = point(annotation.via);
+      if (annotation.shape !== undefined) {
+        if (!["angle", "curve"].includes(annotation.shape)) throw new Error("A marking has an unknown line shape.");
+        if (annotation.shape === "curve") clean.shape = "curve";
+      }
       if (annotation.fromPlayerId !== undefined) {
         if (!ids.has(annotation.fromPlayerId)) throw new Error("A marking refers to an unknown player.");
         clean.fromPlayerId = annotation.fromPlayerId;
@@ -211,7 +215,25 @@ function annotationMarkup(annotation, height, index) {
   const points = [annotation.from, ...(annotation.via ? [annotation.via] : []), annotation.to]
     .map((point) => ({x:point.x*500, y:point.y*height}));
   let path = `M${points[0].x} ${points[0].y}`;
-  for (let segment=1; segment<points.length; segment++) {
+  if (annotation.shape === "curve" && annotation.via) {
+    const [start, via, end] = points;
+    const control = curveControl(start, via, end);
+    if (annotation.type === "dribble") {
+      const length = curveLength(start, via, end, 1, 1);
+      const count = Math.max(2, Math.floor(length/12));
+      for (let i=1; i<count; i++) {
+        const t=i/count, point=curvePoint(start, via, end, t);
+        const tangent={x:(1-t)*(control.x-start.x)+t*(end.x-control.x), y:(1-t)*(control.y-start.y)+t*(end.y-control.y)};
+        const tangentLength=Math.hypot(tangent.x,tangent.y);
+        const offset=i%2 ? 5 : -5;
+        if (tangentLength) path += ` L${point.x-tangent.y/tangentLength*offset} ${point.y+tangent.x/tangentLength*offset}`;
+        else path += ` L${point.x} ${point.y}`;
+      }
+      path += ` L${end.x} ${end.y}`;
+    } else {
+      path += ` Q${control.x} ${control.y} ${end.x} ${end.y}`;
+    }
+  } else for (let segment=1; segment<points.length; segment++) {
     const start = points[segment-1], end = points[segment];
     if (annotation.type === "dribble") {
       const dx = end.x-start.x, dy = end.y-start.y, length = Math.hypot(dx,dy);
@@ -319,6 +341,9 @@ function render() {
     button.setAttribute("aria-pressed", String(selected));
   });
   $("#delete-annotation").disabled = selectedAnnotation === null || tool !== "select";
+  const selected = play.steps[currentStep].annotations[selectedAnnotation];
+  $("#marking-shape").disabled = !selected || tool !== "select" || playing;
+  $("#marking-shape").value = selected?.shape || "angle";
   $("#court-hint").textContent = teamView ? "WATCH THE PLAY COME TO LIFE" : tool === "select" ? "DRAG PLAYERS OR SELECT A MARKING TO EDIT" : pendingPoint ? "CLICK THE END POINT" : `CLICK A PLAYER OR COURT TO START A ${tool.toUpperCase()}`;
   renderPlayerEditor();
   renderSteps();
@@ -524,12 +549,44 @@ function pause(preserveProgress = false) {
 function interpolatePoint(start, end, progress) {
   return {x:start.x+(end.x-start.x)*progress, y:start.y+(end.y-start.y)*progress};
 }
+function curveControl(start, via, end) {
+  return {x:2*via.x-(start.x+end.x)/2, y:2*via.y-(start.y+end.y)/2};
+}
+function curvePoint(start, via, end, t) {
+  const control=curveControl(start, via, end);
+  return interpolatePoint(interpolatePoint(start,control,t), interpolatePoint(control,end,t), t);
+}
+function curveLength(start, via, end, width, height) {
+  let length=0, previous=start;
+  for (let i=1; i<=32; i++) {
+    const point=curvePoint(start,via,end,i/32);
+    length+=Math.hypot((point.x-previous.x)*width,(point.y-previous.y)*height);
+    previous=point;
+  }
+  return length;
+}
 function interpolateMovement(start, end, annotation, progress, height) {
   const matchesEnd = (point) => Math.hypot((point.x-end.x)*500, (point.y-end.y)*height) < .01;
   if (!annotation?.via || (!matchesEnd(annotation.to) && !matchesEnd({x:clamp(annotation.to.x), y:clamp(annotation.to.y)}))) {
     return interpolatePoint(start, end, progress);
   }
   const via = annotation.via;
+  if (annotation.shape === "curve") {
+    const length=curveLength(start,via,end,500,height);
+    if (!length) return {...end};
+    const target=length*progress;
+    let distance=0, previous=start;
+    for (let i=1; i<=32; i++) {
+      const point=curvePoint(start,via,end,i/32);
+      const segment=Math.hypot((point.x-previous.x)*500,(point.y-previous.y)*height);
+      if (distance+segment >= target && segment) {
+        return curvePoint(start,via,end,(i-1+(target-distance)/segment)/32);
+      }
+      distance+=segment;
+      previous=point;
+    }
+    return {...end};
+  }
   const first = Math.hypot((via.x-start.x)*500, (via.y-start.y)*height);
   const second = Math.hypot((end.x-via.x)*500, (end.y-via.y)*height);
   const distance = (first+second)*progress;
@@ -579,6 +636,7 @@ $("#play").addEventListener("click", () => {
   pendingPoint=null;
   selectedAnnotation=null;
   $("#delete-annotation").disabled = true;
+  $("#marking-shape").disabled = true;
   playing=true;
   $("#play").textContent="Ⅱ";
   $("#play").setAttribute("aria-label","Pause");
@@ -662,6 +720,16 @@ $("#out-of-bounds").addEventListener("change", (event) => {
 });
 document.querySelectorAll("[data-court]").forEach((button) => button.addEventListener("click", () => { if (play.courtType === button.dataset.court) return; pause(); rememberUndo(); play.courtType=button.dataset.court; setDirty(); render(); }));
 document.querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => { pause(); tool=button.dataset.tool; pendingPoint=null; selectedAnnotation=null; render(); }));
+$("#marking-shape").addEventListener("change", (event) => {
+  const annotation=play.steps[currentStep].annotations[selectedAnnotation];
+  if (!annotation || tool !== "select" || playing) return;
+  const shape=event.target.value;
+  if ((annotation.shape || "angle") === shape) return;
+  pause(); rememberUndo();
+  if (shape === "curve") annotation.shape="curve";
+  else delete annotation.shape;
+  setDirty(); render();
+});
 $("#delete-annotation").addEventListener("click", () => {
   if (selectedAnnotation === null) return;
   pause(); rememberUndo(); play.steps[currentStep].annotations.splice(selectedAnnotation,1); selectedAnnotation=null; setDirty(); render();
