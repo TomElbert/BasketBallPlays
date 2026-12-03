@@ -1,4 +1,4 @@
-# Playbook
+# Coach Tom's CourtLab
 
 A static basketball play designer. No build step or server-side code is required.
 
@@ -8,8 +8,9 @@ From this folder, run `python -m http.server 8000` and open `http://localhost:80
 
 ## Design a play
 
+- In the play designer, position players on the court, choose a drawing tool in the coach's toolkit, then use **Play sequence** to add steps and preview the action. On smaller screens the toolkit and sequence appear below the court.
 - Use **Hide sidebar** on desktop to collapse the navigation and give the court more room.
-- Choose **Studio**, **Forest**, **Ocean**, or **Sunset** in the Theme menu. Studio is the clean, bright default. This browser preference also applies to the team viewer; it is not part of a play or shared link.
+- Choose **Studio**, **Forest**, **Ocean**, or **Sunset** in the Theme menu. Studio is the default. This browser preference also applies to the team viewer; it is not part of a play or shared link.
 - Drag players and the ball with **Select**. Drop the ball onto a player to attach it; dragging the ball away detaches it. Attached balls follow that player within the step. Switch on defense to position defenders. The half/full switch changes the court for the entire play. Check **Add sideline / baseline space** to place players, the ball, and markings outside the court. Turning it off moves outside positions back onto the court in every step.
 - Under **On the court**, choose an offense or defense player to change their marking text (up to 100 characters) or add/remove a JPEG, PNG, or WebP photo (up to 10 MB and 32 megapixels). Photos are center-cropped and resized in the browser. Labels and photos apply across the play's steps and are included when the play is saved or exported.
 - Choose Cut, Pass, Dribble, Screen, or Shot and click a start and end point. Starting on a player attaches the marking's start to that player. Passes can also snap their end to a player; both ends follow their players. With **Select**, click a marking and drag its endpoint handles to edit it, or drag its middle handle to create an angle. Drag an attached endpoint away to detach it. Use **Delete** or **Delete selected marking** to remove one marking, or **Clear step markings** to remove them all. Escape cancels an unfinished marking or selection. Markings belong to the selected step and describe its outgoing action.

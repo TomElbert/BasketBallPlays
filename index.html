@@ -3,37 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#161c19">
-  <title>Playbook — Basketball Play Animation Maker</title>
+  <meta name="theme-color" content="#17253a">
+  <title>Coach Tom's CourtLab — Basketball Play Designer</title>
   <script>if (new URLSearchParams(location.search).get("view") === "team") document.documentElement.classList.add("team-view");</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
     <aside class="sidebar" id="workspace-sidebar">
-      <a class="brand" href="./" aria-label="Playbook home">
-        <span class="brand-mark">P<span>.</span></span>
-        <span><strong>PLAYBOOK</strong><small>THE COACH'S CLIPBOARD</small></span>
+      <a class="brand" href="./" aria-label="Coach Tom's CourtLab home">
+        <span class="brand-mark" aria-hidden="true">C<span>L</span></span>
+        <span><small>COACH TOM'S</small><strong>CourtLab<span class="brand-period">.</span></strong></span>
       </a>
-      <div class="side-label">WORKSPACE</div>
-      <button class="nav-item active" type="button" aria-label="Play designer"><span class="nav-icon">▦</span> Play designer <span class="nav-arrow">↗</span></button>
-      <button class="nav-item" id="open-library" type="button" aria-label="My play library"><span class="nav-icon">▤</span> My play library <span id="library-count" class="nav-count">0</span></button>
+      <div class="side-label">YOUR WORKSPACE</div>
+      <button class="nav-item active" type="button" aria-label="Play designer" aria-current="page"><span class="nav-icon">▦</span> Play designer <span class="nav-arrow">●</span></button>
+      <button class="nav-item" id="open-library" type="button" aria-label="My play library"><span class="nav-icon">▤</span> Play library <span id="library-count" class="nav-count">0</span></button>
       <button class="nav-item" id="open-repo" type="button" aria-label="Team playbook"><span class="nav-icon">◇</span> Team playbook</button>
       <div class="sidebar-bottom">
         <div class="sidebar-card">
-          <span class="sidebar-card-icon">✳</span>
-          <strong>Good plays start here.</strong>
-          <p>Draw it up, bring it to life, and get your team on the same page.</p>
+          <span class="sidebar-card-icon">↗</span>
+          <strong>From the board<br>to the court.</strong>
+          <p>Build your next great play, one step at a time.</p>
         </div>
-        <div class="sidebar-footer"><span class="status-dot"></span> YOUR COACHING WORKSPACE <span>↗</span></div>
+        <div class="sidebar-footer"><span class="status-dot"></span> BUILT FOR THE GAME</div>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <div class="topbar-start"><button class="button button-quiet" id="toggle-sidebar" type="button" aria-controls="workspace-sidebar" aria-expanded="true">☰ Hide sidebar</button><div class="breadcrumbs">WORKSPACE <span>/</span> <b>PLAY DESIGNER</b></div></div>
+        <a class="mobile-brand" href="./" aria-label="Coach Tom's CourtLab home"><span class="mobile-brand-mark">CL</span><span><small>COACH TOM'S</small><strong>CourtLab<span>.</span></strong></span></a>
+        <div class="topbar-start"><button class="button button-quiet" id="toggle-sidebar" type="button" aria-controls="workspace-sidebar" aria-expanded="true">☰ Hide sidebar</button><div class="breadcrumbs">YOUR WORKSPACE <span>/</span> <b>PLAY DESIGNER</b></div></div>
         <div class="top-actions">
-          <span class="autosave-note"><span class="status-dot"></span> YOUR CREATIVE SPACE</span>
           <button class="button button-quiet mobile-nav" id="open-library-mobile" type="button">Library</button>
           <button class="button button-quiet mobile-nav" id="open-repo-mobile" type="button">Team</button>
           <label class="theme-control">Theme <select id="theme-select"><option value="studio" selected>Studio</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option></select></label>
@@ -46,7 +46,7 @@
 
       <section class="page">
         <section class="team-viewer-header" aria-labelledby="team-view-title">
-          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR TEAM PLAYBOOK</div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> COACH TOM'S COURTLAB / TEAM VIEW</div>
           <h1 id="team-view-title">Team playbook<span>.</span></h1>
           <p>Pick a play, press play, and see how it comes together.</p>
           <div class="team-picker">
@@ -56,6 +56,7 @@
           </div>
         </section>
 
+        <h1 class="designer-title">Play designer</h1>
         <div class="workspace">
           <section class="court-panel panel">
             <div class="panel-top">
@@ -79,37 +80,15 @@
                 <svg id="court" viewBox="0 0 500 470" tabindex="0" role="img" aria-label="Interactive basketball court. Drag players or select a drawing tool."></svg>
               </div>
               <div class="court-footnote"><span><span class="footnote-circle"></span> OFFENSE</span><span><span class="footnote-circle defense"></span> DEFENSE</span><span><span class="footnote-circle ball"></span> BALL</span></div>
-              <div class="court-watermark">PLAYBOOK <span>®</span></div>
-            </div>
-
-            <div class="timeline">
-              <div class="timeline-head"><div><span class="section-kicker">PLAY SEQUENCE</span><h2>Bring it to life <span>✳</span></h2></div><div class="timeline-count" id="step-count">01 / 03 STEPS</div></div>
-              <div class="timeline-track" id="step-list"></div>
-              <div class="playback-row">
-                <div class="playback-controls">
-                  <button class="icon-button" id="stop" type="button" title="Stop and reset" aria-label="Stop and reset">■</button>
-                  <button class="icon-button" id="back" type="button" title="Previous step" aria-label="Previous step">|◀</button>
-                  <button class="play-button" id="play" type="button" title="Play" aria-label="Play">▶</button>
-                  <button class="icon-button" id="forward" type="button" title="Next step" aria-label="Next step">▶|</button>
-                  <label class="speed-label" for="speed">SPEED</label>
-                  <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-                </div>
-                <label class="duration-label">TRANSITION <input id="duration" type="number" min="0.1" max="60" step="0.1" value="1.5" aria-label="Transition duration in seconds"> <span>SEC</span></label>
-              </div>
-              <div class="step-actions">
-                <button id="insert-step" type="button">＋ Add step</button>
-                <button id="duplicate-step" type="button">⧉ Duplicate</button>
-                <button id="delete-step" type="button">− Delete step</button>
-                <span>Duration is the transition <strong>to the next step</strong>.</span>
-              </div>
+              <div class="court-watermark">COURTLAB <span>®</span></div>
             </div>
           </section>
 
           <aside class="editor-panel">
-            <div class="editor-heading"><div><div class="section-kicker">YOUR TOOLKIT</div><h2>Draw it up<span>.</span></h2></div><span class="editor-heading-icon">↗</span></div>
+            <div class="editor-heading"><div><div class="section-kicker">THE PLAY BUILDER</div><h2>Coach's toolkit<span>.</span></h2><p>Everything you need to draw it up.</p></div><span class="editor-heading-icon">✳</span></div>
             <div class="tool-group">
-              <div class="group-heading"><span>01</span><h3>COURT TOOLS</h3></div>
-              <p>Choose a tool, then make your mark.</p>
+              <div class="group-heading"><span>01</span><h3>DRAWING TOOLS</h3></div>
+              <p>Select a tool and draw on the court.</p>
               <div class="tool-grid" id="tools">
                 <button class="tool selected" data-tool="select" type="button"><span class="tool-icon">↖</span><span>Select<small>Move players</small></span></button>
                 <button class="tool" data-tool="cut" type="button"><span class="tool-icon">↗</span><span>Cut<small>Player movement</small></span></button>
@@ -137,10 +116,32 @@
               </div>
             </div>
             <div class="coach-tip"><div class="tip-icon">✳</div><div><strong>COACH'S TIP</strong><p>Start a marking on a player to attach it. With Select, click a marking and drag its handles to edit or bend it.</p></div></div>
-            <div class="editor-bottom"><span>DESIGNED FOR THE DETAILS</span><span>✳</span></div>
+            <div class="editor-bottom"><span>DRAW. TEACH. PLAY.</span><span>✳</span></div>
           </aside>
+
+          <section class="timeline panel" aria-label="Play sequence">
+            <div class="timeline-head"><div><span class="section-kicker">THE SEQUENCE</span><h2>Play sequence <span>↗</span></h2><p class="editor-sequence-help">Set the action, then add a step to bring it to life.</p><p class="viewer-sequence-help">Press play or choose a step to follow the action.</p></div><div class="timeline-count" id="step-count">01 / 03 STEPS</div></div>
+            <div class="timeline-track" id="step-list"></div>
+            <div class="playback-row">
+              <div class="playback-controls">
+                <button class="icon-button" id="stop" type="button" title="Stop and reset" aria-label="Stop and reset">■</button>
+                <button class="icon-button" id="back" type="button" title="Previous step" aria-label="Previous step">|◀</button>
+                <button class="play-button" id="play" type="button" title="Play" aria-label="Play">▶</button>
+                <button class="icon-button" id="forward" type="button" title="Next step" aria-label="Next step">▶|</button>
+                <label class="speed-label" for="speed">SPEED</label>
+                <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+              </div>
+              <label class="duration-label">TRANSITION <input id="duration" type="number" min="0.1" max="60" step="0.1" value="1.5" aria-label="Transition duration in seconds"> <span>SEC</span></label>
+            </div>
+            <div class="step-actions">
+              <button id="insert-step" type="button">＋ Add step</button>
+              <button id="duplicate-step" type="button">⧉ Duplicate</button>
+              <button id="delete-step" type="button">− Delete step</button>
+              <span>Duration is the transition <strong>to the next step</strong>.</span>
+            </div>
+          </section>
         </div>
-        <footer class="page-footer"><span>MADE FOR THE LOVE OF THE GAME.</span><span>YOUR PLAY. YOUR WAY. &nbsp; © PLAYBOOK</span></footer>
+        <footer class="page-footer"><span>MADE FOR THE LOVE OF THE GAME.</span><span>COACH TOM'S COURTLAB</span></footer>
       </section>
     </main>
   </div>

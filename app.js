@@ -308,8 +308,16 @@ function render() {
   $("#play-subtitle").textContent = play.description || play.category || "Build your play, one step at a time.";
   $("#defense-toggle").checked = play.showDefense;
   $("#out-of-bounds").checked = play.showOutOfBounds === true;
-  document.querySelectorAll("[data-court]").forEach((button) => button.classList.toggle("selected", button.dataset.court === play.courtType));
-  document.querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("selected", button.dataset.tool === tool));
+  document.querySelectorAll("[data-court]").forEach((button) => {
+    const selected = button.dataset.court === play.courtType;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  document.querySelectorAll("[data-tool]").forEach((button) => {
+    const selected = button.dataset.tool === tool;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
   $("#delete-annotation").disabled = selectedAnnotation === null || tool !== "select";
   $("#court-hint").textContent = teamView ? "WATCH THE PLAY COME TO LIFE" : tool === "select" ? "DRAG PLAYERS OR SELECT A MARKING TO EDIT" : pendingPoint ? "CLICK THE END POINT" : `CLICK A PLAYER OR COURT TO START A ${tool.toUpperCase()}`;
   renderPlayerEditor();
@@ -869,7 +877,7 @@ async function startTeamView() {
   const params=new URLSearchParams(location.search);
   const name=(params.get("team") || "").trim().slice(0,100) || "Team";
   $("#team-view-title").textContent=`${name} playbook.`;
-  document.title=`${name} playbook — Playbook`;
+  document.title=`${name} playbook — Coach Tom's CourtLab`;
   $("#play-name").readOnly=true;
   svg.setAttribute("aria-label","Basketball play animation");
   const status=$("#team-view-status"), select=$("#team-play-select");
