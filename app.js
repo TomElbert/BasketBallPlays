@@ -193,7 +193,7 @@ function courtMarkup(height) {
   const full = height === 940;
   const end = (transform = "") => `<g ${transform ? `transform="${transform}"` : ""}>
     <path d="M170 0V190H330V0 M190 190a60 60 0 0 0 120 0 M190 190a60 60 0 0 1 120 0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2" opacity=".8"/>
-    <path d="M30 0V140 A220 220 0 0 0 470 140V0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2" opacity=".85"/>
+    <path d="M55 0V140 A195 195 0 0 0 445 140V0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2" opacity=".85"/>
     <path d="M220 40H280 M250 40V48" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="3"/>
     <circle cx="250" cy="56" r="8" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/>
     <path d="M210 0V190H290V0" fill="#ffffff" opacity=".045"/>
