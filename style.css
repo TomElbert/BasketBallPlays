@@ -234,11 +234,17 @@ dialog::backdrop { background: #17283b99; }
 #toast { position: fixed; z-index: 5; right: 24px; bottom: 24px; max-width: calc(100% - 48px); padding: 13px 17px; border-radius: 9px; background: #243a4d; color: #fff; font-size: 12px; box-shadow: 0 5px 20px #0002; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
 #toast.show { opacity: 1; transform: none; }
 
-.team-viewer-header, #team-play-name, .viewer-sequence-help { display: none; }
+.team-viewer-header, #team-play-name, .viewer-sequence-help, .viewer-playback { display: none; }
 html.team-view .sidebar, html.team-view .topbar, html.team-view .designer-title, html.team-view .editor-panel, html.team-view .court-settings, html.team-view .edit-glyph, html.team-view #save-state, html.team-view .tiny-dot, html.team-view .duration-label, html.team-view .step-actions { display: none; }
 html.team-view .main { width: 100%; }
 html.team-view .page { max-width: 1000px; padding-top: 38px; }
 html.team-view .workspace { grid-template-columns: 1fr; grid-template-areas: "court" "timeline"; }
+html.team-view .court-panel { overflow: visible; }
+html.team-view .court-area { border-radius: 0 0 13px 13px; }
+html.team-view .viewer-playback { display: flex; position: sticky; z-index: 3; top: 8px; align-items: center; width: fit-content; margin: 0 24px 12px; padding: 2px; border-radius: 9px; background: var(--accent); box-shadow: 0 3px 12px #17283b30; }
+html.team-view .viewer-playback button { min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: #fff; font-size: 13px; font-weight: 700; }
+html.team-view .viewer-playback button:hover:not(:disabled) { background: var(--accent-dark); }
+html.team-view .viewer-playback #viewer-back, html.team-view .viewer-playback #viewer-forward { font-size: 25px; line-height: 1; }
 html.team-view .team-viewer-header { display: block; margin-bottom: 22px; }
 html.team-view .editor-sequence-help { display: none; }
 html.team-view .viewer-sequence-help { display: block; }

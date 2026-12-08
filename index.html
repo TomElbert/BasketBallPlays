@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#17253a">
   <title>Coach Tom's CourtLab — Basketball Play Designer</title>
   <script>if (new URLSearchParams(location.search).get("view") === "team") document.documentElement.classList.add("team-view");</script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <div class="app">
@@ -96,6 +96,11 @@
               </div>
             </div>
 
+            <div class="viewer-playback" role="group" aria-label="Animation controls">
+              <button id="viewer-back" type="button" aria-controls="court" aria-label="Animate previous step" title="Animate previous step">‹</button>
+              <button id="viewer-play" type="button" aria-controls="court" aria-label="Play animation">▶ Play</button>
+              <button id="viewer-forward" type="button" aria-controls="court" aria-label="Animate next step" title="Animate next step">›</button>
+            </div>
             <div class="court-area">
               <div class="court-hint"><span class="hint-dot"></span> <span id="court-hint">DRAG PLAYERS TO POSITION</span></div>
               <div class="court-shell">
@@ -189,6 +194,6 @@
     </div>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=4" defer></script>
 </body>
 </html>

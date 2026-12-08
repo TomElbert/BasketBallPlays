@@ -1,0 +1,758 @@
+{
+  "version": 1,
+  "id": "80f2e16d-3373-4399-be72-fde28b674aa5",
+  "name": "Dogs Out",
+  "category": "Half court offense",
+  "description": "",
+  "courtType": "half",
+  "showDefense": false,
+  "showOutOfBounds": false,
+  "players": [
+    {
+      "id": "o1",
+      "label": "E",
+      "team": "offense",
+      "photo": "data:image/jpeg;base64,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"
+    },
+    {
+      "id": "o2",
+      "label": "A",
+      "team": "offense",
+      "photo": "data:image/jpeg;base64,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"
+    },
+    {
+      "id": "o3",
+      "label": "W",
+      "team": "offense",
+      "photo": "data:image/jpeg;base64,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"
+    },
+    {
+      "id": "o4",
+      "label": "M",
+      "team": "offense",
+      "photo": "data:image/jpeg;base64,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"
+    },
+    {
+      "id": "o5",
+      "label": "P",
+      "team": "offense",
+      "photo": "data:image/jpeg;base64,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"
+    },
+    {
+      "id": "d1",
+      "label": "1",
+      "team": "defense"
+    },
+    {
+      "id": "d2",
+      "label": "2",
+      "team": "defense"
+    },
+    {
+      "id": "d3",
+      "label": "3",
+      "team": "defense"
+    },
+    {
+      "id": "d4",
+      "label": "4",
+      "team": "defense"
+    },
+    {
+      "id": "d5",
+      "label": "5",
+      "team": "defense"
+    }
+  ],
+  "steps": [
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.5056832409996055,
+          "y": 0.749738435414987
+        },
+        "o2": {
+          "x": 0.0991340068264069,
+          "y": 0.46213745433339615
+        },
+        "o3": {
+          "x": 0.909136922628338,
+          "y": 0.43798775363188847
+        },
+        "o4": {
+          "x": 0.07024218307805774,
+          "y": 0.1262370718487899
+        },
+        "o5": {
+          "x": 0.9318376412877551,
+          "y": 0.13721420853129343
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.5496832409996055,
+        "y": 0.749738435414987
+      },
+      "annotations": [
+        {
+          "type": "pass",
+          "from": {
+            "x": 0.5056832409996055,
+            "y": 0.749738435414987
+          },
+          "to": {
+            "x": 0.0991340068264069,
+            "y": 0.46213745433339615
+          },
+          "fromPlayerId": "o1",
+          "toPlayerId": "o2"
+        }
+      ],
+      "ballPlayerId": "o1"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.5056832409996055,
+          "y": 0.749738435414987
+        },
+        "o2": {
+          "x": 0.0991340068264069,
+          "y": 0.46213745433339615
+        },
+        "o3": {
+          "x": 0.909136922628338,
+          "y": 0.43798775363188847
+        },
+        "o4": {
+          "x": 0.07024218307805774,
+          "y": 0.1262370718487899
+        },
+        "o5": {
+          "x": 0.9318376412877551,
+          "y": 0.13721420853129343
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.1431340068264069,
+        "y": 0.46213745433339615
+      },
+      "annotations": [
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.5056832409996055,
+            "y": 0.749738435414987
+          },
+          "to": {
+            "x": 0.9297739395914446,
+            "y": 0.13611649486304303
+          },
+          "via": {
+            "x": 0.37154263073941296,
+            "y": 0.2480832890245785
+          },
+          "shape": "curve",
+          "fromPlayerId": "o1"
+        },
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.9318376412877551,
+            "y": 0.13721420853129343
+          },
+          "to": {
+            "x": 0.9050095192357166,
+            "y": 0.4292060442858857
+          },
+          "fromPlayerId": "o5"
+        },
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.909136922628338,
+            "y": 0.43798775363188847
+          },
+          "to": {
+            "x": 0.5448935732295078,
+            "y": 0.7354681577277326
+          },
+          "via": {
+            "x": 0.7739644615199903,
+            "y": 0.6597259146184586
+          },
+          "shape": "curve",
+          "fromPlayerId": "o3"
+        },
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.07024218307805774,
+            "y": 0.1262370718487899
+          },
+          "to": {
+            "x": 0.10222955937087283,
+            "y": 0.1470936315455465
+          },
+          "via": {
+            "x": 0.27454865101281234,
+            "y": 0.079035384114025
+          },
+          "fromPlayerId": "o4"
+        }
+      ],
+      "ballPlayerId": "o2"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.9297739395914446,
+          "y": 0.13611649486304303
+        },
+        "o2": {
+          "x": 0.0991340068264069,
+          "y": 0.46213745433339615
+        },
+        "o3": {
+          "x": 0.5448935732295078,
+          "y": 0.7354681577277326
+        },
+        "o4": {
+          "x": 0.10222955937087283,
+          "y": 0.1470936315455465
+        },
+        "o5": {
+          "x": 0.9050095192357166,
+          "y": 0.4292060442858857
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.1431340068264069,
+        "y": 0.46213745433339615
+      },
+      "annotations": [
+        {
+          "type": "pass",
+          "from": {
+            "x": 0.0991340068264069,
+            "y": 0.46213745433339615
+          },
+          "to": {
+            "x": 0.10222955937087283,
+            "y": 0.1470936315455465
+          },
+          "fromPlayerId": "o2",
+          "toPlayerId": "o4"
+        }
+      ],
+      "ballPlayerId": "o2"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.9297739395914446,
+          "y": 0.13611649486304303
+        },
+        "o2": {
+          "x": 0.0991340068264069,
+          "y": 0.46213745433339615
+        },
+        "o3": {
+          "x": 0.5448935732295078,
+          "y": 0.7354681577277326
+        },
+        "o4": {
+          "x": 0.08468809495223228,
+          "y": 0.13721420853129337
+        },
+        "o5": {
+          "x": 0.9050095192357166,
+          "y": 0.4292060442858857
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.12868809495223227,
+        "y": 0.13721420853129337
+      },
+      "annotations": [
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.0991340068264069,
+            "y": 0.46213745433339615
+          },
+          "to": {
+            "x": 0.9297739395914446,
+            "y": 0.13611649486304306
+          },
+          "via": {
+            "x": 0.3901159460062089,
+            "y": 0.19100217827556037
+          },
+          "shape": "curve",
+          "fromPlayerId": "o2"
+        },
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.9297739395914446,
+            "y": 0.13611649486304303
+          },
+          "to": {
+            "x": 0.909136922628338,
+            "y": 0.43030375795413606
+          },
+          "fromPlayerId": "o1"
+        },
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.9050095192357166,
+            "y": 0.4292060442858857
+          },
+          "to": {
+            "x": 0.5448935732295078,
+            "y": 0.7288818757182306
+          },
+          "via": {
+            "x": 0.7698370581273689,
+            "y": 0.6509442052724559
+          },
+          "shape": "curve",
+          "fromPlayerId": "o5"
+        },
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.5448935732295078,
+            "y": 0.7354681577277326
+          },
+          "to": {
+            "x": 0.10016585767456218,
+            "y": 0.4588443133286451
+          },
+          "via": {
+            "x": 0.25907088829048247,
+            "y": 0.6619213419549593
+          },
+          "shape": "curve",
+          "fromPlayerId": "o3"
+        }
+      ],
+      "ballPlayerId": "o4"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.909136922628338,
+          "y": 0.43030375795413606
+        },
+        "o2": {
+          "x": 0.9297739395914446,
+          "y": 0.13611649486304306
+        },
+        "o3": {
+          "x": 0.10016585767456218,
+          "y": 0.4588443133286451
+        },
+        "o4": {
+          "x": 0.08468809495223228,
+          "y": 0.13721420853129337
+        },
+        "o5": {
+          "x": 0.5448935732295078,
+          "y": 0.7288818757182306
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.12868809495223227,
+        "y": 0.13721420853129337
+      },
+      "annotations": [
+        {
+          "type": "pass",
+          "from": {
+            "x": 0.08468809495223228,
+            "y": 0.13721420853129337
+          },
+          "to": {
+            "x": 0.10016585767456218,
+            "y": 0.4588443133286451
+          },
+          "fromPlayerId": "o4",
+          "toPlayerId": "o3"
+        }
+      ],
+      "ballPlayerId": "o4"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.909136922628338,
+          "y": 0.43030375795413606
+        },
+        "o2": {
+          "x": 0.9297739395914446,
+          "y": 0.13611649486304306
+        },
+        "o3": {
+          "x": 0.10016585767456218,
+          "y": 0.4588443133286451
+        },
+        "o4": {
+          "x": 0.08468809495223228,
+          "y": 0.13721420853129337
+        },
+        "o5": {
+          "x": 0.5448935732295078,
+          "y": 0.7288818757182306
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.1441658576745622,
+        "y": 0.4588443133286451
+      },
+      "annotations": [
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.08468809495223228,
+            "y": 0.13721420853129337
+          },
+          "to": {
+            "x": 0.09087920004116427,
+            "y": 0.161363909232801
+          },
+          "via": {
+            "x": 0.35709671886523847,
+            "y": 0.13940963586779406
+          },
+          "fromPlayerId": "o4"
+        }
+      ],
+      "ballPlayerId": "o3"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.909136922628338,
+          "y": 0.43030375795413606
+        },
+        "o2": {
+          "x": 0.9297739395914446,
+          "y": 0.13611649486304306
+        },
+        "o3": {
+          "x": 0.10016585767456218,
+          "y": 0.4588443133286451
+        },
+        "o4": {
+          "x": 0.09087920004116427,
+          "y": 0.161363909232801
+        },
+        "o5": {
+          "x": 0.5448935732295078,
+          "y": 0.7288818757182306
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.1441658576745622,
+        "y": 0.4588443133286451
+      },
+      "annotations": [
+        {
+          "type": "pass",
+          "from": {
+            "x": 0.10016585767456218,
+            "y": 0.4588443133286451
+          },
+          "to": {
+            "x": 0.5448935732295078,
+            "y": 0.7288818757182306
+          },
+          "fromPlayerId": "o3",
+          "toPlayerId": "o5"
+        }
+      ],
+      "ballPlayerId": "o3"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.909136922628338,
+          "y": 0.43030375795413606
+        },
+        "o2": {
+          "x": 0.9297739395914446,
+          "y": 0.13611649486304306
+        },
+        "o3": {
+          "x": 0.10016585767456218,
+          "y": 0.4588443133286451
+        },
+        "o4": {
+          "x": 0.09087920004116427,
+          "y": 0.161363909232801
+        },
+        "o5": {
+          "x": 0.5448935732295078,
+          "y": 0.7288818757182306
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.5888935732295079,
+        "y": 0.7288818757182306
+      },
+      "annotations": [
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.10016585767456218,
+            "y": 0.4588443133286451
+          },
+          "to": {
+            "x": 0.09087920004116427,
+            "y": 0.16465705023755206
+          },
+          "via": {
+            "x": 0.5655305901926143,
+            "y": 0.2974804040958441
+          },
+          "shape": "curve",
+          "fromPlayerId": "o3"
+        },
+        {
+          "type": "cut",
+          "from": {
+            "x": 0.09087920004116427,
+            "y": 0.161363909232801
+          },
+          "to": {
+            "x": 0.09191105088931954,
+            "y": 0.45335574498739334
+          },
+          "fromPlayerId": "o4"
+        }
+      ],
+      "ballPlayerId": "o5"
+    },
+    {
+      "duration": 1.5,
+      "positions": {
+        "o1": {
+          "x": 0.909136922628338,
+          "y": 0.43030375795413606
+        },
+        "o2": {
+          "x": 0.9297739395914446,
+          "y": 0.13611649486304306
+        },
+        "o3": {
+          "x": 0.09087920004116427,
+          "y": 0.16465705023755206
+        },
+        "o4": {
+          "x": 0.09191105088931954,
+          "y": 0.45335574498739334
+        },
+        "o5": {
+          "x": 0.5448935732295078,
+          "y": 0.7288818757182306
+        },
+        "d1": {
+          "x": 0.5,
+          "y": 0.73
+        },
+        "d2": {
+          "x": 0.22,
+          "y": 0.52
+        },
+        "d3": {
+          "x": 0.78,
+          "y": 0.52
+        },
+        "d4": {
+          "x": 0.38,
+          "y": 0.33
+        },
+        "d5": {
+          "x": 0.62,
+          "y": 0.33
+        }
+      },
+      "ball": {
+        "x": 0.5888935732295079,
+        "y": 0.7288818757182306
+      },
+      "annotations": [],
+      "ballPlayerId": "o5"
+    }
+  ]
+}

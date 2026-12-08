@@ -42,6 +42,7 @@ let playing = false;
 let animationFrame = null;
 let transitionStart = null;
 let transitionProgress = 0;
+let playbackMode = "continuous";
 let dirty = true;
 let manifestRequest = 0;
 let toastTimer;
@@ -307,6 +308,7 @@ function renderSteps() {
   $("#duration").value = play.steps[currentStep].duration;
   $("#duration").disabled = currentStep === play.steps.length-1;
   $("#delete-step").disabled = play.steps.length === 1;
+  updatePlayButtons();
 }
 function renderPlayerEditor() {
   const select = $("#player-select");
@@ -566,15 +568,23 @@ $("#remove-player-photo").addEventListener("click", () => {
   pause(); rememberUndo(); delete player.photo; setDirty(); render();
 });
 
+function updatePlayButtons() {
+  const label = playing ? "Pause" : "Play";
+  $("#play").textContent = playing ? "Ⅱ" : "▶";
+  $("#play").setAttribute("aria-label", label);
+  $("#play").title = label;
+  $("#viewer-play").textContent = `${playing ? "Ⅱ" : "▶"} ${label}`;
+  $("#viewer-play").setAttribute("aria-label", `${label} animation`);
+  $("#viewer-back").disabled = currentStep === 0 && transitionProgress === 0 && !playing;
+  $("#viewer-forward").disabled = currentStep === play.steps.length-1 && transitionProgress === 0;
+}
 function pause(preserveProgress = false) {
   playing = false;
   if (animationFrame !== null) cancelAnimationFrame(animationFrame);
   animationFrame = null;
   transitionStart = null;
   if (!preserveProgress) transitionProgress = 0;
-  $("#play").textContent = "▶";
-  $("#play").setAttribute("aria-label", "Play");
-  $("#play").title = "Play";
+  updatePlayButtons();
 }
 function interpolatePoint(start, end, progress) {
   return {x:start.x+(end.x-start.x)*progress, y:start.y+(end.y-start.y)*progress};
@@ -628,8 +638,11 @@ function animate(timestamp) {
   if (!playing) return;
   const from = play.steps[currentStep], to = play.steps[currentStep+1];
   if (!to) { pause(); render(); return; }
-  if (transitionStart === null) transitionStart = timestamp - transitionProgress * from.duration * 1000 / Number($("#speed").value);
-  const progress = Math.min(1, (timestamp-transitionStart) / (from.duration*1000 / Number($("#speed").value)));
+  const reverse = playbackMode === "backward-step";
+  const duration = from.duration*1000 / Number($("#speed").value);
+  if (transitionStart === null) transitionStart = timestamp - (reverse ? 1-transitionProgress : transitionProgress) * duration;
+  const elapsed = (timestamp-transitionStart) / duration;
+  const progress = reverse ? Math.max(0, 1-elapsed) : Math.min(1, elapsed);
   transitionProgress = progress;
   const paths = new Map();
   for (const annotation of from.annotations) {
@@ -650,30 +663,42 @@ function animate(timestamp) {
     frame.ball = {x:frame.positions[id].x+offset.x, y:frame.positions[id].y+offset.y};
   }
   renderCourt(frame);
-  if (progress >= 1) {
+  if (reverse && progress <= 0) {
+    pause(); render(); return;
+  }
+  if (!reverse && progress >= 1) {
     currentStep++;
     transitionProgress = 0;
     transitionStart = timestamp;
     renderSteps();
-    if (currentStep === play.steps.length-1) { pause(); render(); return; }
+    if (playbackMode === "forward-step" || currentStep === play.steps.length-1) { pause(); render(); return; }
   }
   animationFrame = requestAnimationFrame(animate);
 }
-$("#play").addEventListener("click", () => {
-  if (playing) { pause(true); return; }
+function startPlayback(mode) {
   if (play.steps.length < 2) { toast(teamView ? "This play has only one step." : "Add another step to animate your play."); return; }
-  if (currentStep === play.steps.length-1) { currentStep=0; transitionProgress=0; }
+  if (mode === "backward-step" && currentStep === 0 && transitionProgress === 0) return;
+  if (mode === "forward-step" && currentStep === play.steps.length-1) return;
+  pause(true);
+  playbackMode=mode;
+  if (mode === "backward-step" && transitionProgress === 0) { currentStep--; transitionProgress=1; }
+  if (mode === "continuous" && currentStep === play.steps.length-1) { currentStep=0; transitionProgress=0; }
   pendingPoint=null;
   selectedAnnotation=null;
   $("#delete-annotation").disabled = true;
   $("#marking-shape").disabled = true;
   playing=true;
-  $("#play").textContent="Ⅱ";
-  $("#play").setAttribute("aria-label","Pause");
-  $("#play").title="Pause";
+  updatePlayButtons();
   renderSteps();
   animationFrame=requestAnimationFrame(animate);
+}
+$("#play").addEventListener("click", () => {
+  if (playing) { pause(true); return; }
+  startPlayback("continuous");
 });
+$("#viewer-play").addEventListener("click", () => $("#play").click());
+$("#viewer-back").addEventListener("click", () => startPlayback("backward-step"));
+$("#viewer-forward").addEventListener("click", () => startPlayback("forward-step"));
 $("#stop").addEventListener("click", () => { pause(); currentStep=0; render(); });
 $("#back").addEventListener("click", () => { pause(); currentStep=Math.max(0,currentStep-1); render(); });
 $("#forward").addEventListener("click", () => { pause(); currentStep=Math.min(play.steps.length-1,currentStep+1); render(); });
