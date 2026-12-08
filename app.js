@@ -196,20 +196,21 @@ function confirmReplace() {
 function courtMarkup(height) {
   const full = height === 940;
   const end = (transform = "") => `<g ${transform ? `transform="${transform}"` : ""}>
-    <path d="M170 0V190H330V0 M190 190a60 60 0 0 0 120 0 M190 190a60 60 0 0 1 120 0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2" opacity=".8"/>
-    <path d="M55 0V140 A195 195 0 0 0 445 140V0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2" opacity=".85"/>
-    <path d="M220 40H280 M250 40V48" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="3"/>
-    <circle cx="250" cy="56" r="8" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/>
-    <path d="M210 0V190H290V0" fill="#ffffff" opacity=".045"/>
+    <path d="M170 0V190H330V0 M190 190a60 60 0 0 0 120 0" fill="none" stroke="#262b30" stroke-width="2.5"/>
+    <path d="M190 190a60 60 0 0 1 120 0" fill="none" stroke="#262b30" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <path d="M55 0V140 A195 195 0 0 0 445 140V0" fill="none" stroke="#262b30" stroke-width="2.5"/>
+    <path d="M220 40H280 M250 40V48 M160 75H170 M160 110H170 M160 145H170 M330 75H340 M330 110H340 M330 145H340" fill="none" stroke="#262b30" stroke-width="3"/>
+    <circle cx="250" cy="56" r="8" fill="none" stroke="#262b30" stroke-width="2.5"/>
   </g>`;
-  const planks = Array.from({length:10}, (_, i) => `<g class="court-plank"><rect x="${i*50}" width="50" height="${height}" fill="${i%2 ? "var(--theme-plank-dark, #c99761)" : "var(--theme-plank-light, #dfb581)"}" opacity=".34"/><path d="M${i*50} 0v${height}" stroke="#987149" opacity=".13"/></g>`).join("");
   return `<defs>
-    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="var(--theme-court-line, #fffdf3)"/></marker>
-    <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="var(--theme-court-line, #fffdf3)" stroke-width="1.3"/></marker>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#245b9b"/></marker>
+    <marker id="screen-end" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="#245b9b" stroke-width="1.3"/></marker>
+    <marker id="arrow-selected" markerWidth="7" markerHeight="7" refX="5.6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#a74422"/></marker>
+    <marker id="screen-end-selected" markerWidth="9" markerHeight="9" refX="4.5" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M4.5 0V9" stroke="#a74422" stroke-width="1.3"/></marker>
     <clipPath id="player-photo-clip"><circle r="15"/></clipPath>
-  </defs>${play.showOutOfBounds ? `<rect x="-${500*outsideMargin}" y="-${height*outsideMargin}" width="${500*(1+2*outsideMargin)}" height="${height*(1+2*outsideMargin)}" fill="var(--theme-margin, #aebda4)"/>` : ""}<rect width="500" height="${height}" fill="var(--theme-floor, #d7a672)"/>${planks}
-  <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="3"/>
-  ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/><circle cx="250" cy="470" r="60" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="var(--theme-court-line, #fff9e8)" stroke-width="2"/>`}`;
+  </defs>${play.showOutOfBounds ? `<rect x="-${500*outsideMargin}" y="-${height*outsideMargin}" width="${500*(1+2*outsideMargin)}" height="${height*(1+2*outsideMargin)}" fill="#f3f5f4"/>` : ""}<rect width="500" height="${height}" fill="#ffffff"/>
+  <rect x="2" y="2" width="496" height="${height-4}" fill="none" stroke="#262b30" stroke-width="3"/>
+  ${end()}${full ? `${end("translate(500 940) rotate(180)")}<path d="M0 470H500" stroke="#262b30" stroke-width="2.5"/><circle cx="250" cy="470" r="60" fill="none" stroke="#262b30" stroke-width="2.5"/>` : `<path d="M190 470a60 60 0 0 1 120 0" fill="none" stroke="#262b30" stroke-width="2.5"/>`}`;
 }
 function annotationMarkup(annotation, height, index) {
   const points = [annotation.from, ...(annotation.via ? [annotation.via] : []), annotation.to]
@@ -248,10 +249,11 @@ function annotationMarkup(annotation, height, index) {
     path += ` L${end.x} ${end.y}`;
   }
   const dash = annotation.type === "pass" ? 'stroke-dasharray="6 5"' : annotation.type === "shot" ? 'stroke-dasharray="2 5"' : "";
-  const marker = annotation.type === "screen" ? "screen-end" : "arrow";
+  const selected = selectedAnnotation === index && !playing && !teamView;
+  const marker = `${annotation.type === "screen" ? "screen-end" : "arrow"}${selected ? "-selected" : ""}`;
   const hit = !teamView && tool === "select" && !playing
     ? `<path d="${path}" fill="none" stroke="transparent" stroke-width="18" pointer-events="stroke" data-annotation="${index}" style="cursor:pointer"/>` : "";
-  const color = selectedAnnotation === index && !playing && !teamView ? "#294a38" : "#fffdf3";
+  const color = selected ? "#a74422" : "#245b9b";
   return `<path d="${path}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ${dash} marker-end="url(#${marker})" opacity=".95" pointer-events="none"/>${hit}`;
 }
 function renderCourt(frame = play.steps[currentStep]) {
@@ -260,7 +262,7 @@ function renderCourt(frame = play.steps[currentStep]) {
   svg.setAttribute("viewBox", `${-500*margin} ${-height*margin} ${500*(1+2*margin)} ${height*(1+2*margin)}`);
   let markup = courtMarkup(height);
   markup += play.steps[currentStep].annotations.map((item, index) => annotationMarkup(item, height, index)).join("");
-  if (pendingPoint) markup += `<circle cx="${pendingPoint.x*500}" cy="${pendingPoint.y*height}" r="5" fill="#fff" opacity=".8"/>`;
+  if (pendingPoint) markup += `<circle cx="${pendingPoint.x*500}" cy="${pendingPoint.y*height}" r="5" fill="#245b9b" opacity=".8"/>`;
   for (const player of play.players) {
     if (player.team === "defense" && !play.showDefense) continue;
     const p = frame.positions[player.id];
@@ -371,6 +373,31 @@ function ballAtPlayer(position) {
   const offset = position.x > .95 ? -.044 : .044;
   return {x:clamp(position.x+offset), y:position.y};
 }
+function syncCutDestination(annotation) {
+  const next = play.steps[currentStep+1];
+  if (annotation.type !== "cut" || !annotation.fromPlayerId) return;
+  const annotations = play.steps[currentStep].annotations;
+  const index = annotations.indexOf(annotation);
+  if (annotations.slice(index+1).some((item) => item.fromPlayerId === annotation.fromPlayerId && ["cut", "dribble", "screen"].includes(item.type))) {
+    // The last movement marking is the one used for playback.
+    annotations.splice(index, 1);
+    annotations.push(annotation);
+    if (selectedAnnotation === index) selectedAnnotation = annotations.length-1;
+  }
+  if (!next) return;
+  const id = annotation.fromPlayerId;
+  const previous = next.positions[id];
+  const position = {x:clamp(annotation.to.x), y:clamp(annotation.to.y)};
+  if (previous.x === position.x && previous.y === position.y) return;
+  if (next.ballPlayerId === id) {
+    next.ball = {x:clamp(position.x+next.ball.x-previous.x), y:clamp(position.y+next.ball.y-previous.y)};
+  }
+  next.positions[id] = position;
+  for (const item of next.annotations) {
+    if (item.fromPlayerId === id) item.from = {...position};
+    if (item.toPlayerId === id) item.to = {...position};
+  }
+}
 svg.addEventListener("pointerdown", (event) => {
   if (teamView || playing || event.button !== 0) return;
   svg.focus({preventScroll:true});
@@ -393,6 +420,7 @@ svg.addEventListener("pointerdown", (event) => {
           if (receiver) annotation.toPlayerId = receiver;
           rememberUndo();
           step.annotations.push(annotation);
+          syncCutDestination(annotation);
           setDirty();
         }
       }
@@ -433,6 +461,7 @@ svg.addEventListener("pointermove", (event) => {
     step.annotations[selectedAnnotation][dragging.endpoint] = point;
     if (dragging.endpoint === "from") delete step.annotations[selectedAnnotation].fromPlayerId;
     if (dragging.endpoint === "to") delete step.annotations[selectedAnnotation].toPlayerId;
+    syncCutDestination(step.annotations[selectedAnnotation]);
     dragging.moved = true;
   } else if (dragging.ball) {
     step.ball = point;
@@ -466,6 +495,7 @@ svg.addEventListener("pointerup", () => {
       }
     }
   }
+  if (dragging.moved && dragging.endpoint && annotation) syncCutDestination(annotation);
   dragging = null;
   render();
 });
@@ -728,6 +758,7 @@ $("#marking-shape").addEventListener("change", (event) => {
   pause(); rememberUndo();
   if (shape === "curve") annotation.shape="curve";
   else delete annotation.shape;
+  syncCutDestination(annotation);
   setDirty(); render();
 });
 $("#delete-annotation").addEventListener("click", () => {

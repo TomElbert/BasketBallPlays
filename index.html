@@ -58,6 +58,28 @@
 
         <h1 class="designer-title">Play designer</h1>
         <div class="workspace">
+          <section class="timeline panel" aria-label="Play sequence">
+            <div class="timeline-head"><div><span class="section-kicker">THE SEQUENCE</span><h2>Play sequence <span>↗</span></h2><p class="editor-sequence-help">Set the action, then add a step to bring it to life.</p><p class="viewer-sequence-help">Press play or choose a step to follow the action.</p></div><div class="timeline-count" id="step-count">01 / 03 STEPS</div></div>
+            <div class="timeline-track" id="step-list"></div>
+            <div class="playback-row">
+              <div class="playback-controls">
+                <button class="icon-button" id="stop" type="button" title="Stop and reset" aria-label="Stop and reset">■</button>
+                <button class="icon-button" id="back" type="button" title="Previous step" aria-label="Previous step">|◀</button>
+                <button class="play-button" id="play" type="button" title="Play" aria-label="Play">▶</button>
+                <button class="icon-button" id="forward" type="button" title="Next step" aria-label="Next step">▶|</button>
+                <label class="speed-label" for="speed">SPEED</label>
+                <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+              </div>
+              <label class="duration-label">TRANSITION <input id="duration" type="number" min="0.1" max="60" step="0.1" value="1.5" aria-label="Transition duration in seconds"> <span>SEC</span></label>
+            </div>
+            <div class="step-actions">
+              <button id="insert-step" type="button">＋ Add step</button>
+              <button id="duplicate-step" type="button">⧉ Duplicate</button>
+              <button id="delete-step" type="button">− Delete step</button>
+              <span>Duration is the transition <strong>to the next step</strong>.</span>
+            </div>
+          </section>
+
           <section class="court-panel panel">
             <div class="panel-top">
               <div class="play-title-wrap">
@@ -123,27 +145,6 @@
             <div class="editor-bottom"><span>DRAW. TEACH. PLAY.</span><span>✳</span></div>
           </aside>
 
-          <section class="timeline panel" aria-label="Play sequence">
-            <div class="timeline-head"><div><span class="section-kicker">THE SEQUENCE</span><h2>Play sequence <span>↗</span></h2><p class="editor-sequence-help">Set the action, then add a step to bring it to life.</p><p class="viewer-sequence-help">Press play or choose a step to follow the action.</p></div><div class="timeline-count" id="step-count">01 / 03 STEPS</div></div>
-            <div class="timeline-track" id="step-list"></div>
-            <div class="playback-row">
-              <div class="playback-controls">
-                <button class="icon-button" id="stop" type="button" title="Stop and reset" aria-label="Stop and reset">■</button>
-                <button class="icon-button" id="back" type="button" title="Previous step" aria-label="Previous step">|◀</button>
-                <button class="play-button" id="play" type="button" title="Play" aria-label="Play">▶</button>
-                <button class="icon-button" id="forward" type="button" title="Next step" aria-label="Next step">▶|</button>
-                <label class="speed-label" for="speed">SPEED</label>
-                <select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-              </div>
-              <label class="duration-label">TRANSITION <input id="duration" type="number" min="0.1" max="60" step="0.1" value="1.5" aria-label="Transition duration in seconds"> <span>SEC</span></label>
-            </div>
-            <div class="step-actions">
-              <button id="insert-step" type="button">＋ Add step</button>
-              <button id="duplicate-step" type="button">⧉ Duplicate</button>
-              <button id="delete-step" type="button">− Delete step</button>
-              <span>Duration is the transition <strong>to the next step</strong>.</span>
-            </div>
-          </section>
         </div>
         <footer class="page-footer"><span>MADE FOR THE LOVE OF THE GAME.</span><span>COACH TOM'S COURTLAB</span></footer>
       </section>
@@ -188,6 +189,6 @@
     </div>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=2" defer></script>
 </body>
 </html>
